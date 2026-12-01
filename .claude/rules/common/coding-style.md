@@ -9,6 +9,7 @@
 - **Single responsibility.** A function/class has one reason to change. Split when a unit mixes transport, business logic, and persistence.
 - **SOLID is a design lens, not a checklist.** Use Dependency Inversion at real boundaries (DB, broker, external API) so business logic is testable; don't wrap every class in an interface.
 - **Explicit over implicit.** Avoid hidden side effects, magic global state, and framework magic the team doesn't already use.
+- **Composition over inheritance.** Reuse behavior by injecting/delegating to collaborators; no base classes just to share helpers, no hierarchies deeper than one level of app-owned classes (framework base classes don't count).
 
 ## Mutability
 - SHOULD prefer immutable values for DTOs, value objects, config, and data passed between layers (TS `readonly`, Java `record`/`final`, Go value types).
@@ -18,6 +19,9 @@
 ## Size & structure
 - Functions: aim for one level of abstraction.
 - Early return: guard clauses first (validation, not-found, permission, error → `return`/`throw`), happy path last and unindented. No `else` after a branch that returns/throws/continues. Nesting > 3 levels → invert conditions or extract a function.
+- No boolean flag parameters that switch behavior (`createUser(dto, true, false)`) → two functions, or an enum/named option.
+- ~4+ parameters → one parameter object (Java `record`, Go struct, TS object type). Dependencies go through the constructor, not the parameter list.
+- Work that gives the same result every iteration (config/env lookups, regex/formatter construction, I/O for the same key) happens once, before the loop.
 - Files: ~200–400 lines typical, ~800 soft ceiling (generated/test files exempt).
 - Organize by feature/domain (`orders/`, `users/`), not by technical type across the whole app — unless the project already does otherwise.
 - No dead code, commented-out code, or leftover debug prints (`console.log`, `System.out.println`, `fmt.Println`) — use the project logger.

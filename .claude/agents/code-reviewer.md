@@ -150,6 +150,10 @@ if (!order) throw new NotFoundException();
 - **Large functions** (>50 lines) — Split into smaller, focused functions
 - **Large files** (>800 lines) — Extract modules by responsibility
 - **Deep nesting** (>4 levels) — Use early returns, extract helpers
+- **Boolean flag / long parameter lists** — `fn(x, true, false)` or 4+ params; split the function or use an enum / parameter object
+- **Inheritance for reuse** — Base classes or deep hierarchies only to share helpers; prefer composition
+- **Loop-invariant work inside loops** — Config lookups, regex/formatter construction, repeated I/O for the same key; hoist before the loop
+- **Non-exhaustive switch over a union/enum** — TS without a `never` default; Java `switch` with `default` over a sealed type
 - **Missing error handling** — Unhandled promise rejections, empty catch blocks
 - **Mutation patterns** — Prefer immutable operations (spread, map, filter)
 - **console.log statements** — Remove debug logging before merge

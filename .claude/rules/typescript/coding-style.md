@@ -13,6 +13,7 @@ paths:
 - `strict: true`. No `any` in app code — `unknown` for untrusted data, then validate/narrow. No `@ts-ignore`; `@ts-expect-error` only with a reason.
 - Explicit parameter and return types on exported functions and public class methods; let locals infer.
 - `interface` for object shapes, `type` for unions/intersections; string-literal unions or `as const` objects over `enum` unless the project uses enums (Prisma/TypeORM enums are fine).
+- `switch` over a union/enum is exhaustive: `default: { const unreachable: never = value; throw new Error('unhandled state: ' + String(unreachable)); }` — adding a member then fails to compile.
 - No non-null `!` / `as X` casts to silence errors — handle the `undefined` case. Casts only after validation.
 - Types don't exist at runtime: validate every external input (HTTP, messages, env, external API responses) with the project's validator (class-validator DTOs or Zod).
 
