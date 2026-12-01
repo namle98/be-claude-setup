@@ -87,6 +87,9 @@ You DO NOT refactor or rewrite code — you report findings only.
 ### MEDIUM -- Performance
 - **N+1 queries**: Database or API calls inside loops — use `include`/`relations`/`IN` batch
 - **Unbounded `Promise.all`**: Fan-out over user-sized arrays without a concurrency limit
+- **O(n²) array work**: `includes`/`find`/`indexOf` inside loops (use `Set`/`Map`); `reduce` with `{...acc}`/`[...acc]` spreads
+- **Numeric `sort()` without comparator**: Default sort is lexicographic (`[10, 9, 1]` → `[1, 10, 9]`)
+- **`for...in` over arrays / `parseInt` without radix**: Use `for...of`; `Number.parseInt(s, 10)` or `Number(s)`
 - **Unbounded queries**: `findMany()`/`find()` without `take`/pagination on list endpoints
 - **Outbound calls without timeout**: `fetch`/HTTP clients without `AbortSignal.timeout()` or configured timeout
 

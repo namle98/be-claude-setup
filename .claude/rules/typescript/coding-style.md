@@ -35,6 +35,14 @@ paths:
 - Dates: store/transport UTC ISO strings; use `Date`/`Temporal` (if available) consistently, no local-time math.
 - No `console.log` — use the project logger (pino / Nest `Logger` with JSON).
 
+## Pitfalls
+- `===`/`!==` only (`== null` is the one accepted idiom if the project uses it).
+- `Array.prototype.sort()` compares as strings → always pass a comparator for numbers: `sort((a, b) => a - b)`.
+- Lookups inside loops → `Set`/`Map`, not `includes`/`find`/`indexOf` (O(n²)). Same for `reduce` with `{...acc}` / `[...acc]` spreads — mutate a local accumulator.
+- Independent `await`s inside a loop run sequentially → `Promise.all` (bounded, see Async).
+- `for...of` over arrays, never `for...in` (iterates keys as strings, includes inherited props). `Number.parseInt(s, 10)` with an explicit radix, or `Number(s)`.
+- Regexes as module-level constants, not rebuilt with `new RegExp` per call; never build one from user input without escaping (ReDoS).
+
 ## Testing
 - Jest or Vitest — whatever the project uses (new Nest 12 projects: Vitest). API tests with supertest against the Nest app; integration with Testcontainers.
 - Package manager from the lockfile (`pnpm-lock.yaml` → pnpm, `package-lock.json` → npm, `yarn.lock` → yarn).

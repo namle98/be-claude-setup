@@ -16,7 +16,8 @@
 - MUST NOT mutate shared state across requests/goroutines/threads without synchronization (module-level caches, singletons, static fields).
 
 ## Size & structure
-- Functions: aim for one level of abstraction; prefer early returns over nesting > 3 levels.
+- Functions: aim for one level of abstraction.
+- Early return: guard clauses first (validation, not-found, permission, error → `return`/`throw`), happy path last and unindented. No `else` after a branch that returns/throws/continues. Nesting > 3 levels → invert conditions or extract a function.
 - Files: ~200–400 lines typical, ~800 soft ceiling (generated/test files exempt).
 - Organize by feature/domain (`orders/`, `users/`), not by technical type across the whole app — unless the project already does otherwise.
 - No dead code, commented-out code, or leftover debug prints (`console.log`, `System.out.println`, `fmt.Println`) — use the project logger.

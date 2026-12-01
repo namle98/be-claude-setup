@@ -40,6 +40,15 @@ paths:
 - Prefer `java.util.concurrent` (executors, `ConcurrentHashMap`, `CompletableFuture`, structured concurrency where enabled) over raw `Thread`/`wait/notify`. Executors are bounded and shut down.
 - `BigDecimal` for money (compare with `compareTo`, construct from `String`), `java.time` (`Instant`, `OffsetDateTime`) — never `Date`/`Calendar`/`double` money.
 
+## Pitfalls
+- No `+`/`+=` string building inside loops (new `String` per iteration, O(n²)) → `StringBuilder`, `String.join`, `Collectors.joining`.
+- Compare objects with `equals`, never `==` — `Integer`/`Long` `==` only works inside the cache (-128..127), `String` `==` compares references.
+- No `Pattern.compile` / `String.matches` / `replaceAll` / `split(regex)` on hot paths → a `private static final Pattern`.
+- No boxed accumulators in loops (`Long total += x`) → primitives.
+- Membership checks inside loops → `HashSet`/`HashMap`, not `List.contains`/`indexOf` (O(n²)).
+- Don't remove from a collection while for-each iterating it (`ConcurrentModificationException`) → `removeIf` or an `Iterator`.
+- Logger placeholders, not concatenation: `log.debug("order {}", id)`. `ObjectMapper` is thread-safe — inject the bean, don't `new` it per call.
+
 ## Testing
 - JUnit 5 + AssertJ + Mockito; Testcontainers for real DB/broker. Naming: `methodName_condition_expectedResult` or `@DisplayName`.
 - `@ParameterizedTest` for input tables. Mock collaborators you own only at real boundaries.

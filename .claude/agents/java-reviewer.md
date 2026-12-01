@@ -83,6 +83,10 @@ If any CRITICAL security issue is found, stop and escalate to `security-reviewer
 
 ### MEDIUM -- Java Idioms and Performance
 - **String concatenation in loops**: Use `StringBuilder` or `String.join`
+- **`==` on objects**: `Integer`/`Long`/`String` compared with `==` (works only inside the Integer cache -128..127) — use `equals`
+- **Regex recompiled per call**: `Pattern.compile`/`String.matches`/`replaceAll` on hot paths — use a `static final Pattern`
+- **O(n²) collections**: `List.contains`/`indexOf` inside loops; boxed accumulators (`Long sum`) in loops; removing during for-each (`ConcurrentModificationException`)
+- **Log concatenation / per-call `ObjectMapper`**: Use `{}` placeholders; inject the shared `ObjectMapper`
 - **Raw type usage**: Unparameterised generics (`List` instead of `List<T>`)
 - **Missed modern Java**: `instanceof` + cast instead of pattern matching; mutable DTO classes instead of records; if/else chains instead of `switch` expressions
 - **Null returns from service layer**: Prefer `Optional<T>` over returning null

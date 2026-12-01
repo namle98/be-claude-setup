@@ -35,6 +35,13 @@ paths:
 - `time.After` in loops leaks timers in old Go; prefer `time.NewTimer`/`ctx.Done()`.
 - `defer rows.Close()`, `defer resp.Body.Close()` immediately after the error check.
 
+## Pitfalls
+- No `+=` string building inside loops → `strings.Builder` (or `strings.Join`).
+- Pre-size when the length is known: `make([]T, 0, len(src))`, `make(map[K]V, n)`.
+- `regexp.MustCompile` at package level, never inside a function called per request.
+- Membership checks inside loops → a `map[K]struct{}`, not `slices.Contains` (O(n²)).
+- `defer` inside a loop runs at function exit, not per iteration → move the body to a function. Typed-nil-in-interface, nil-map writes, `append` aliasing: `golang-safety` skill.
+
 ## Testing
 - `go test -race ./...` in CI. Table-driven tests with `t.Run`; `t.Parallel()` where safe; `t.Cleanup`, `t.Context()` (1.24+).
 - Stdlib `testing` + `cmp` by default; testify only if the project uses it. Handler tests with `httptest`; integration with Testcontainers.

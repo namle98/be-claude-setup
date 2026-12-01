@@ -58,6 +58,8 @@ When invoked:
 ### MEDIUM -- Performance
 - **String concatenation in loops**: Use `strings.Builder`
 - **Missing slice pre-allocation**: `make([]T, 0, cap)`
+- **Regex compiled per call**: `regexp.MustCompile`/`Compile` inside a function on the request path — hoist to a package-level var
+- **O(n²) lookups**: `slices.Contains` inside loops — use `map[K]struct{}`
 - **N+1 queries**: Database queries in loops (GORM lazy loading without `Preload`/`Joins`)
 - **Unclosed rows**: `rows.Close()`/`rows.Err()` missing with pgx or `database/sql`
 - **Transactions**: `tx.Rollback` not deferred; long transactions spanning outbound calls
