@@ -1,0 +1,86 @@
+diff -ruN a/SKILL.md b/SKILL.md
+--- a/SKILL.md	2026-12-01 21:55:56
++++ b/SKILL.md	2026-12-01 21:55:56
+@@ -11,7 +11,7 @@
+   role: architect
+   scope: system-design
+   output-format: architecture
+-  related-skills: devops-engineer, kubernetes-specialist, graphql-architect, architecture-designer, monitoring-expert
++  related-skills: kubernetes-patterns, docker-patterns, kafka-patterns, rabbitmq-patterns
+ ---
+ 
+ # Microservices Architect
+@@ -29,7 +29,7 @@
+ 4. **Resilience** — Circuit breakers, retries, timeouts, bulkheads, fallbacks.
+    - *Validation checkpoint:* Every external call has an explicit timeout, retry budget, and graceful degradation path.
+ 5. **Observability** — Distributed tracing, correlation IDs, centralized logging.
+-   - *Validation checkpoint:* A single request can be traced end-to-end using its correlation ID across all services.
++   - *Validation checkpoint:* A single request can be traced end-to-end using its trace ID (W3C `traceparent`) across all services.
+ 6. **Deployment** — Container orchestration, service mesh, progressive delivery.
+    - *Validation checkpoint:* Health and readiness probes are defined; canary or blue-green rollout strategy is documented.
+ 
+@@ -59,7 +59,7 @@
+   next();
+ }
+ ```
+-Propagate `x-correlation-id` in every outbound HTTP call and Kafka message header.
++Prefer W3C Trace Context: let OpenTelemetry propagate `traceparent`/`tracestate` on every outbound HTTP call and Kafka/RabbitMQ message header, and log its `trace_id`. Keep `x-correlation-id` only as a fallback for hops without OTel instrumentation.
+ 
+ ### Circuit Breaker (Python / `pybreaker`)
+ ```python
+@@ -135,7 +135,7 @@
+ - Apply domain-driven design for service boundaries
+ - Use database per service pattern
+ - Implement circuit breakers for external calls
+-- Add correlation IDs to all requests
++- Propagate W3C trace context (`traceparent`) on all requests and messages
+ - Use async communication for cross-aggregate operations
+ - Design for failure and graceful degradation
+ - Implement health checks and readiness probes
+@@ -162,8 +162,6 @@
+ 
+ ## Knowledge Reference
+ 
+-Domain-driven design, bounded contexts, event storming, REST/gRPC, message queues (Kafka, RabbitMQ), service mesh (Istio, Linkerd), Kubernetes, circuit breakers, saga patterns, event sourcing, CQRS, distributed tracing (Jaeger, Zipkin), API gateways, eventual consistency, CAP theorem
++Domain-driven design, bounded contexts, event storming, REST/gRPC, message queues (Kafka, RabbitMQ), service mesh (Istio, Linkerd), Kubernetes, circuit breakers, saga patterns, event sourcing, CQRS, distributed tracing (OpenTelemetry/OTLP, Jaeger, Zipkin), API gateways, eventual consistency, CAP theorem
+ 
+-Maintained by [@jeffallan](https://github.com/jeffallan), Principal Consultant at [Synergetic Solutions](https://synergetic.solutions)
+-
+-[Documentation](https://jeffallan.github.io/claude-skills/skills/api-architecture/microservices-architect/)
++Maintained by [@jeffallan](https://github.com/jeffallan)
+diff -ruN a/references/observability.md b/references/observability.md
+--- a/references/observability.md	2026-12-01 21:55:56
++++ b/references/observability.md	2026-12-01 21:55:56
+@@ -192,6 +192,9 @@
+ ```
+ 
+ **Correlation IDs:**
++
++Prefer the W3C Trace Context `traceparent` header (propagated automatically by OpenTelemetry) and log its `trace_id`; a custom `X-Correlation-ID` is only a fallback for hops without OTel instrumentation.
++
+ ```
+ Request flow across services:
+ 
+@@ -309,18 +312,16 @@
+ **Implementation (OpenTelemetry):**
+ ```python
+ from opentelemetry import trace
+-from opentelemetry.exporter.jaeger.thrift import JaegerExporter
++from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
+ from opentelemetry.sdk.trace import TracerProvider
+ from opentelemetry.sdk.trace.export import BatchSpanProcessor
+ from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+ 
+ # Setup tracing
+ provider = TracerProvider()
+-jaeger_exporter = JaegerExporter(
+-    agent_host_name="jaeger",
+-    agent_port=6831
+-)
+-provider.add_span_processor(BatchSpanProcessor(jaeger_exporter))
++# OTLP to an OTel Collector or Jaeger (which ingests OTLP natively; the Jaeger Thrift exporter was removed)
++otlp_exporter = OTLPSpanExporter(endpoint="http://otel-collector:4317", insecure=True)
++provider.add_span_processor(BatchSpanProcessor(otlp_exporter))
+ trace.set_tracer_provider(provider)
+ 
+ # Instrument FastAPI

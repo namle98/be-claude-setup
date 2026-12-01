@@ -1,0 +1,89 @@
+diff -ruN a/SKILL.md b/SKILL.md
+--- a/SKILL.md	2026-12-01 21:55:56
++++ b/SKILL.md	2026-12-01 21:55:56
+@@ -1,6 +1,6 @@
+ ---
+ name: golang-safety
+-description: "Defensive Golang coding against accidental bugs — nil panics, typed-nil interfaces, `append` backing-array aliasing, silent int64-to-int32 truncation, float `==` comparison, `defer` inside loops, defensive copies of slices and maps, and usable zero values. Use when a Go program panics on a nil map write or nil pointer dereference, when reviewing code for nil-safety, numeric conversion overflow, or resource lifecycle, or when designing a type whose zero value must be safe. Not for designing concurrent access with goroutines, channels, or sync primitives (→ See `samber/cc-skills-golang@golang-concurrency` skill), not for exploitable vulnerabilities such as injection, weak crypto, or leaked secrets (→ See `samber/cc-skills-golang@golang-security` skill), and not for debugging an already-failing program (→ See `samber/cc-skills-golang@golang-troubleshooting` skill)."
++description: "Defensive Golang coding against accidental bugs — nil panics, typed-nil interfaces, `append` backing-array aliasing, silent int64-to-int32 truncation, float `==` comparison, `defer` inside loops, defensive copies of slices and maps, and usable zero values. Use when a Go program panics on a nil map write or nil pointer dereference, when reviewing code for nil-safety, numeric conversion overflow, or resource lifecycle, or when designing a type whose zero value must be safe. Not for designing concurrent access with goroutines, channels, or sync primitives (→ See the `golang-concurrency` skill), and not for exploitable vulnerabilities such as injection, weak crypto, or leaked secrets (→ See the `security-review` skill)."
+ user-invocable: true
+ license: MIT
+ compatibility: Designed for Claude Code, Codex or similar harness, and for projects using Golang.
+@@ -108,7 +108,7 @@
+ 
+ ### Map concurrent access
+ 
+-Maps MUST NOT be accessed concurrently — → see `samber/cc-skills-golang@golang-concurrency` for sync primitives.
++Maps MUST NOT be accessed concurrently — → see the `golang-concurrency` skill for sync primitives.
+ 
+ See **[Slice and Map Deep Dive](./references/slice-map-safety.md)** for range pitfalls, subslice memory retention, and `slices.Clone`/`maps.Clone`.
+ 
+@@ -153,8 +153,6 @@
+ }
+ ```
+ 
+-For integer overflow as a security vulnerability, see the `samber/cc-skills-golang@golang-security` skill section.
+-
+ ## Resource Safety
+ 
+ ### defer in loops — resource accumulation
+@@ -183,7 +181,7 @@
+ 
+ ### Goroutine leaks
+ 
+-→ See `samber/cc-skills-golang@golang-concurrency` for goroutine lifecycle and leak prevention.
++→ See the `golang-concurrency` skill for goroutine lifecycle and leak prevention.
+ 
+ ## Immutability & Defensive Copying
+ 
+@@ -239,11 +237,11 @@
+ 
+ ### init() function pitfalls
+ 
+-→ See `samber/cc-skills-golang@golang-design-patterns` for why init() should be avoided in favor of explicit constructors.
++Avoid `init()` in favor of explicit constructors — execution order across files is unspecified and side effects run on import.
+ 
+ ## Enforce with Linters
+ 
+-Many safety pitfalls are caught automatically by linters: `errcheck`, `forcetypeassert`, `nilerr`, `govet`, `staticcheck`. See the `samber/cc-skills-golang@golang-lint` skill for configuration and usage.
++Many safety pitfalls are caught automatically by linters: `errcheck`, `forcetypeassert`, `nilerr`, `govet`, `staticcheck`. See the `golang-lint` skill for configuration and usage.
+ 
+ ### Go 1.25+ reflection type assertions
+ 
+@@ -269,14 +267,11 @@
+ | Comparing floats with `==` | IEEE 754 representation is not exact (`0.1+0.2 != 0.3`). Use `math.Abs(a-b) < epsilon` |
+ | Integer division without zero check | Integer division by zero panics. Guard with `if divisor == 0` before dividing |
+ | Returning internal slice/map reference | Callers can mutate your struct's internals through the shared backing array. Return a defensive copy |
+-| Multiple `init()` with ordering assumptions | `init()` execution order across files is unspecified. → See `samber/cc-skills-golang@golang-design-patterns` — use explicit constructors |
++| Multiple `init()` with ordering assumptions | `init()` execution order across files is unspecified — use explicit constructors |
+ | Blocking forever on nil channel | Nil channels block on both send and receive. Always initialize before use |
+ 
+ ## Cross-References
+ 
+-- → See `samber/cc-skills-golang@golang-concurrency` skill for concurrent access patterns and sync primitives
+-- → See `samber/cc-skills-golang@golang-data-structures` skill for slice/map internals, capacity growth, and container/ packages
+-- → See `samber/cc-skills-golang@golang-error-handling` skill for nil error interface trap
+-- → See `samber/cc-skills-golang@golang-security` skill for security-relevant safety issues (memory safety, integer overflow)
+-- → See `samber/cc-skills-golang@golang-troubleshooting` skill for debugging panics and race conditions
+-- → See `samber/cc-skills-golang@golang-continuous-integration` skill for automated AI-driven code review in CI using these guidelines
++- → See the `golang-concurrency` skill for concurrent access patterns and sync primitives
++- → See the `golang-error-handling` skill for nil error interface trap
++- → See the `security-review` skill for security-relevant safety issues (memory safety, integer overflow)
+diff -ruN a/references/nil-safety.md b/references/nil-safety.md
+--- a/references/nil-safety.md	2026-12-01 21:55:56
++++ b/references/nil-safety.md	2026-12-01 21:55:56
+@@ -210,4 +210,4 @@
+ }
+ ```
+ 
+-→ See `samber/cc-skills-golang@golang-error-handling` skill for nil error comparison pitfalls.
++→ See the `golang-error-handling` skill for nil error comparison pitfalls.
+diff -ruN a/references/slice-map-safety.md b/references/slice-map-safety.md
+--- a/references/slice-map-safety.md	2026-12-01 21:55:56
++++ b/references/slice-map-safety.md	2026-12-01 21:55:56
+@@ -205,5 +205,3 @@
+     return x.ID == y.ID
+ })
+ ```
+-
+-→ See `samber/cc-skills-golang@golang-modernize` skill for Go 1.22+ loop variable semantics.

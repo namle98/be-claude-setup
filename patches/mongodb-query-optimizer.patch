@@ -1,0 +1,21 @@
+diff -ruN a/SKILL.md b/SKILL.md
+--- a/SKILL.md	2026-12-01 21:55:56
++++ b/SKILL.md	2026-12-01 21:55:56
+@@ -31,7 +31,7 @@
+ - Use MongoDB MCP server **atlas-get-performance-advisor** tool to fetch slow query logs and performance advisor output  
+ - Make suggestions based on this information
+ 
+-If Atlas MCP Server for Atlas is not configured or you don’t have enough information to run **atlas-get-performance-advisor** against the correct cluster, tell the user that general performance analysis requires Atlas MCP Server configuration with API credentials, and suggest they configure it or ask about a specific query instead.
++If Atlas MCP Server for Atlas is not configured or you don’t have enough information to run **atlas-get-performance-advisor** against the correct cluster, ask the user for slow query logs or profiler output (`db.system.profile`, `$queryStats`) or a specific query instead. Configuring the Atlas MCP Server is optional.
+ 
+ ### Help with a Specific Query
+ 
+@@ -42,7 +42,7 @@
+ 
+ Then make an optimization suggestion based on collected information and MongoDB best practices and examples from reference files. Prefer creating an index that fully covers the query if possible. If you cannot use MongoDB MCP Server then still try to make a suggestion.
+ 
+-## MCP: available tools
++## MCP: available tools (optional)
+ 
+ **How to invoke.** Call the **MongoDB MCP server** with the **exact tool name** as `toolName` and a single **arguments object** as `arguments`. Do not pass the tool name as an option, query param, or nested key; pass it as the MCP tool name and the parameters as the arguments object. Full MCP Server tool reference: [MongoDB MCP Server Tools](https://www.mongodb.com/docs/mcp-server/tools/?utm_source=agent-skills).
+ 

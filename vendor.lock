@@ -1,0 +1,24 @@
+# repo                       branch  sha                                       src-path                                          dest (.claude/skills/<dest>)
+# Local edits live in patches/<dest>.patch and are re-applied by scripts/sync-vendor.sh.
+nestjs/agent-skills          master  530e2fcc8fc9b02124e3d2445eca8cdb0195cd3f  plugins/nestjs/skills/nestjs                      nestjs
+nestjs/agent-skills          master  530e2fcc8fc9b02124e3d2445eca8cdb0195cd3f  plugins/nestjs/skills/nestjs-feature              nestjs-feature
+nestjs/agent-skills          master  530e2fcc8fc9b02124e3d2445eca8cdb0195cd3f  plugins/nestjs/skills/nestjs-data                 nestjs-data
+nestjs/agent-skills          master  530e2fcc8fc9b02124e3d2445eca8cdb0195cd3f  plugins/nestjs/skills/nestjs-testing              nestjs-testing
+nestjs/agent-skills          master  530e2fcc8fc9b02124e3d2445eca8cdb0195cd3f  plugins/nestjs/skills/nestjs-production           nestjs-production
+nestjs/agent-skills          master  530e2fcc8fc9b02124e3d2445eca8cdb0195cd3f  plugins/nestjs/skills/nestjs-auth                 nestjs-auth
+samber/cc-skills-golang      main    545e9d9aaf00df6a5ac8ff6c7bb3f977a6621bbf  skills/golang-error-handling                      golang-error-handling
+samber/cc-skills-golang      main    545e9d9aaf00df6a5ac8ff6c7bb3f977a6621bbf  skills/golang-context                             golang-context
+samber/cc-skills-golang      main    545e9d9aaf00df6a5ac8ff6c7bb3f977a6621bbf  skills/golang-concurrency                         golang-concurrency
+samber/cc-skills-golang      main    545e9d9aaf00df6a5ac8ff6c7bb3f977a6621bbf  skills/golang-testing                             golang-testing
+samber/cc-skills-golang      main    545e9d9aaf00df6a5ac8ff6c7bb3f977a6621bbf  skills/golang-safety                              golang-safety
+samber/cc-skills-golang      main    545e9d9aaf00df6a5ac8ff6c7bb3f977a6621bbf  skills/golang-lint                                golang-lint
+supabase/agent-skills        main    c9be0e931b7930f7d02126d04774d904c381e7d7  skills/supabase-postgres-best-practices          postgres-best-practices
+wshobson/agents              main    c96b5f6552dba32e4492307493ee613581430715  plugins/database-design/skills/postgresql-table-design  postgresql-table-design
+planetscale/database-skills  main    f6ed002d03084cb39c01d1d58904d47a36f5322a  skills/mysql                                      mysql
+mongodb/agent-skills         main    967cbea1a51e6b9387304e1e88ebf57151207c70  skills/mongodb-schema-design                      mongodb-schema-design
+mongodb/agent-skills         main    967cbea1a51e6b9387304e1e88ebf57151207c70  skills/mongodb-query-optimizer                    mongodb-query-optimizer
+mongodb/agent-skills         main    967cbea1a51e6b9387304e1e88ebf57151207c70  skills/mongodb-connection                         mongodb-connection
+redis/agent-skills           main    74708dab4b3f81a9845803c3f642a4f7d443af69  skills/redis-core                                 redis-core
+redis/agent-skills           main    74708dab4b3f81a9845803c3f642a4f7d443af69  skills/redis-connections                          redis-connections
+redis/agent-skills           main    74708dab4b3f81a9845803c3f642a4f7d443af69  skills/redis-clustering                           redis-clustering
+Jeffallan/claude-skills      main    111c923e6f2dd4ce293265af55662f1c36deb823  plugin/skills/microservices-architect             microservices-architect

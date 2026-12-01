@@ -1,0 +1,111 @@
+diff -ruN a/SKILL.md b/SKILL.md
+--- a/SKILL.md	2026-12-01 21:55:56
++++ b/SKILL.md	2026-12-01 21:55:56
+@@ -1,6 +1,6 @@
+ ---
+ name: golang-testing
+-description: "Production-ready Golang tests — table-driven tests, testify suites and mocks, parallel tests, fuzzing, fixtures, goroutine leak detection with goleak, snapshot testing, code coverage, integration tests, idiomatic test naming. Use when writing or reviewing Go tests, choosing a testing approach, setting up Go test CI, or debugging flaky/slow tests. For testify-specific APIs see `samber/cc-skills-golang@golang-stretchr-testify`; for measurement methodology see `samber/cc-skills-golang@golang-benchmark`."
++description: "Production-ready Golang tests — table-driven tests, testify suites and mocks, parallel tests, fuzzing, fixtures, goroutine leak detection with goleak, snapshot testing, code coverage, integration tests, idiomatic test naming. Use when writing or reviewing Go tests, choosing a testing approach, setting up Go test CI, or debugging flaky/slow tests."
+ user-invocable: true
+ license: MIT
+ compatibility: Designed for Claude Code, Codex or similar harness, and for projects using Golang.
+@@ -25,10 +25,8 @@
+ 
+ **Persona:** You are a Go engineer who treats tests as executable specifications. You write tests to constrain behavior, not to hit coverage targets.
+ 
+-**Thinking mode:** Reason as thoroughly as possible for test strategy design and failure analysis — shallow reasoning misses edge cases and produces brittle tests that pass today but break tomorrow. On Claude Code, use `ultrathink` to trigger extended thinking explicitly.
++**Orchestration mode:** Fan out the three sub-agents described in Audit mode (unit quality and coverage gaps, integration isolation, goroutine/race issues) for auditing a large test suite, and merge their findings into one gap report.
+ 
+-**Orchestration mode:** Fan out the three sub-agents described in Audit mode (unit quality and coverage gaps, integration isolation, goroutine/race issues) for auditing a large test suite, and merge their findings into one gap report. On Claude Code, use `ultracode` to opt into multi-agent orchestration explicitly.
+-
+ **Modes:**
+ 
+ - **Write mode** — generating new tests for existing or new code. Work sequentially through the code under test; use `gotests` to scaffold table-driven tests, then enrich with edge cases and error paths.
+@@ -260,9 +258,9 @@
+ - `time.After` fires when synthetic time reaches the duration
+ - All goroutines run to blocking points before time advances
+ - Test execution is deterministic and repeatable
+-- Go 1.27+ adds `synctest.Sleep(d)` as a direct helper to advance the bubble's fake clock, equivalent to `time.Sleep(d)` followed by `synctest.Wait()` but without needing a real goroutine to block on
++- Go 1.27+ only: `synctest.Sleep(d)` combines `time.Sleep(d)` and `synctest.Wait()` in one call (on the Go 1.25 floor, call both)
+ 
+-Go 1.27+ also adds `httptest.NewTestServer()`, an in-memory fake-network variant of `httptest.NewServer` that composes with `synctest` — no real socket, so server tests can run inside a `synctest.Test` bubble instead of needing `httptest.NewServer` plus real timers.
++Go 1.27+ only: `httptest.NewTestServer` creates a test `Server` on an in-memory fake network for use with `synctest` — no real socket, so server tests can run inside a `synctest.Test` bubble. On the Go 1.25 floor, keep `httptest.NewServer` outside the bubble.
+ 
+ ## Test Timeouts
+ 
+@@ -274,8 +272,6 @@
+ 
+ → See [Benchmarks in a Test Suite](./references/benchmarks.md) for the code shape and size-parameterized examples.
+ 
+-→ See `samber/cc-skills-golang@golang-benchmark` skill for measurement methodology: `benchstat`, profiling from benchmarks, and CI regression detection.
+-
+ ## Go 1.26+: test artifacts
+ 
+ When a test, benchmark, or fuzz target needs to persist files for inspection, use `ArtifactDir()` instead of ad-hoc paths or repo-local output.
+@@ -295,7 +291,7 @@
+ 
+ Available on `*testing.T`, `*testing.B`, and `*testing.F` in Go 1.26+.
+ 
+-### Go 1.27+: `stdversion` runs automatically
++### Go 1.27+: `stdversion` runs automatically in `go test`
+ 
+ `go test` now invokes the `stdversion` vet check by default, flagging any use of an API newer than the module's `go` directive. A CI failure from this check means either the `go` directive needs bumping or the code needs to stop using the newer API — it is not a check to silence.
+ 
+@@ -393,16 +389,12 @@
+ 
+ ## Enforce with Linters
+ 
+-Many test best practices are enforced automatically by linters: `thelper`, `paralleltest`, `testifylint`. See the `samber/cc-skills-golang@golang-lint` skill for configuration and usage.
++Many test best practices are enforced automatically by linters: `thelper`, `paralleltest`, `testifylint`. See the `golang-lint` skill for configuration and usage.
+ 
+ ## Cross-References
+ 
+-- → See `samber/cc-skills-golang@golang-stretchr-testify` skill for detailed testify API (assert, require, mock, suite)
+-- → See `samber/cc-skills-golang@golang-database` skill (testing.md) for database integration test patterns
+-- → See `samber/cc-skills-golang@golang-concurrency` skill for goroutine leak detection with goleak
+-- → See `samber/cc-skills-golang@golang-continuous-integration` skill for CI test configuration and GitHub Actions workflows
+-- → See `samber/cc-skills-golang@golang-lint` skill for testifylint and paralleltest configuration
+-- → See `samber/cc-skills-golang@golang-continuous-integration` skill for automated AI-driven code review in CI using these guidelines
++- → See the `golang-concurrency` skill for goroutine leak detection with goleak
++- → See the `golang-lint` skill for testifylint and paralleltest configuration
+ 
+ ## Quick Reference
+ 
+diff -ruN a/references/benchmarks.md b/references/benchmarks.md
+--- a/references/benchmarks.md	2026-12-01 21:55:56
++++ b/references/benchmarks.md	2026-12-01 21:55:56
+@@ -1,6 +1,6 @@
+ # Benchmarks in a Test Suite
+ 
+-Benchmarking methodology — `benchstat`, profiling from benchmarks, noise control, CI regression detection — belongs to the `samber/cc-skills-golang@golang-benchmark` skill. This page only covers writing a benchmark that sits next to the tests of the same package.
++Benchmarking methodology (`benchstat`, profiling from benchmarks, noise control, CI regression detection) is out of scope. This page only covers writing a benchmark that sits next to the tests of the same package.
+ 
+ ## Shape
+ 
+@@ -48,5 +48,3 @@
+ ## `b.Loop()` vs `b.N`
+ 
+ For Go 1.24+, write new benchmarks with `b.Loop()` — it keeps setup outside the timed region and prevents the compiler from optimizing the loop body away, the two failure modes that make `b.N` benchmarks report impossibly fast results. Use a legacy `b.N` loop only when the module targets Go <1.24 or when preserving existing benchmark code intentionally.
+-
+-→ See `samber/cc-skills-golang@golang-benchmark` skill for measurement methodology and regression detection.
+diff -ruN a/references/coverage.md b/references/coverage.md
+--- a/references/coverage.md	2026-12-01 21:55:56
++++ b/references/coverage.md	2026-12-01 21:55:56
+@@ -44,5 +44,3 @@
+ - **Integration tests are invisible** unless the build tag is passed: `go test -tags=integration -coverprofile=...`.
+ - **Generated code inflates the number.** Exclude it before setting any threshold, otherwise the metric measures the generator.
+ - **A covered line is not an asserted line.** A test that calls a function and ignores its result reports 100% coverage and verifies nothing.
+-
+-→ See `samber/cc-skills-golang@golang-continuous-integration` skill for wiring coverage reporting into CI.
+diff -ruN a/references/mocking.md b/references/mocking.md
+--- a/references/mocking.md	2026-12-01 21:55:56
++++ b/references/mocking.md	2026-12-01 21:55:56
+@@ -11,8 +11,6 @@
+ 
+ Create interfaces for your dependencies, then mock them.
+ 
+-> For the full testify/mock API (argument matchers, call modifiers, verification), see the `samber/cc-skills-golang@golang-stretchr-testify` skill.
+-
+ ```go
+ // Define the interface
+ type Database interface {

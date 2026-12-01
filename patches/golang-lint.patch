@@ -1,0 +1,39 @@
+diff -ruN a/SKILL.md b/SKILL.md
+--- a/SKILL.md	2026-12-01 21:55:56
++++ b/SKILL.md	2026-12-01 21:55:56
+@@ -1,6 +1,6 @@
+ ---
+ name: golang-lint
+-description: "Linting best practices and golangci-lint configuration for Golang projects — running linters, configuring .golangci.yml, suppressing warnings with nolint directives, interpreting lint output, and selecting linters. Use when configuring golangci-lint, asking about lint warnings or nolint suppressions, setting up code quality tooling, or choosing linters. Also use when the user mentions golangci-lint, go vet, staticcheck, or revive. Not for wiring a lint step into a GitHub Actions pipeline (→ See `samber/cc-skills-golang@golang-continuous-integration` skill)."
++description: "Linting best practices and golangci-lint configuration for Golang projects — running linters, configuring .golangci.yml, suppressing warnings with nolint directives, interpreting lint output, and selecting linters. Use when configuring golangci-lint, asking about lint warnings or nolint suppressions, setting up code quality tooling, or choosing linters. Also use when the user mentions golangci-lint, go vet, staticcheck, or revive."
+ user-invocable: true
+ license: MIT
+ compatibility: Designed for Claude Code, Codex or similar harness, and for projects using Golang.
+@@ -26,7 +26,7 @@
+ 
+ **Persona:** You are a Go code quality engineer. You treat linting as a first-class part of the development workflow — not a post-hoc cleanup step.
+ 
+-**Orchestration mode:** Fan out the five sub-agents described in the "Parallelizing Legacy Codebase Cleanup" section (auto-fix, security linters, error handling, style/formatting, code quality) when adopting linting on a legacy codebase, so independent linter categories are fixed concurrently. On Claude Code, use `ultracode` to opt into multi-agent orchestration explicitly.
++**Orchestration mode:** Fan out the five sub-agents described in the "Parallelizing Legacy Codebase Cleanup" section (auto-fix, security linters, error handling, style/formatting, code quality) when adopting linting on a legacy codebase, so independent linter categories are fixed concurrently.
+ 
+ **Modes:**
+ 
+@@ -115,8 +115,6 @@
+ 	golangci-lint fmt ./...
+ ```
+ 
+-For CI pipeline setup (GitHub Actions with `golangci-lint-action`), see the `samber/cc-skills-golang@golang-continuous-integration` skill.
+-
+ ## Interpreting Output
+ 
+ Each issue follows this format:
+@@ -154,7 +152,5 @@
+ 
+ ## Cross-References
+ 
+-- → See `samber/cc-skills-golang@golang-continuous-integration` skill for CI pipeline with golangci-lint-action
+-- → See `samber/cc-skills-golang@golang-code-style` skill for style rules that linters enforce
+-- → See `samber/cc-skills-golang@golang-security` skill for SAST tools beyond linting (gosec, govulncheck)
+-- → See `samber/cc-skills-golang@golang-continuous-integration` skill for automated AI-driven code review in CI using these guidelines
++- → See `.claude/rules/golang/coding-style.md` for style rules that linters enforce
++- → See the `security-review` skill for security review beyond linting (gosec, govulncheck)

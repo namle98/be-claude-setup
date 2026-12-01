@@ -1,0 +1,12 @@
+diff -ruN a/references/structure.md b/references/structure.md
+--- a/references/structure.md	2026-12-01 21:55:55
++++ b/references/structure.md	2026-12-01 21:55:55
+@@ -53,7 +53,7 @@
+ 30. One global exception filter for the error body; log unexpected errors there, once.
+ 31. Don't catch just to log and rethrow. Catch to handle (retry, fall back, map to a domain error) or to add context.
+ 32. A `Logger` per class (`new Logger(NotesService.name)`) with structured params; never `console.log`.
+-33. Instrument from day one (NestJS Observe, `nestjs-production`), not after the first incident.
++33. Instrument from day one (OpenTelemetry, or NestJS Observe if the project uses it; `nestjs-production`), not after the first incident.
+ 
+ ## What to avoid
+ 

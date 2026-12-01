@@ -1,0 +1,102 @@
+diff -ruN a/SKILL.md b/SKILL.md
+--- a/SKILL.md	2026-12-01 21:55:56
++++ b/SKILL.md	2026-12-01 21:55:56
+@@ -1,6 +1,6 @@
+ ---
+ name: golang-concurrency
+-description: "Golang concurrency design — goroutine lifecycle and leak prevention, channels and `select`, channel ownership and direction, `sync.Mutex`/`RWMutex`/`sync.Map`/`sync.Once`/atomics, `errgroup`, `singleflight`, worker pools, and fan-out/fan-in pipelines. Use when writing or reviewing concurrent Go code, when choosing between channels and mutexes, when protecting a shared map or counter, or when a goroutine has no clear exit. Not for defensive coding unrelated to concurrency such as nil panics, slice aliasing, or numeric overflow (→ See `samber/cc-skills-golang@golang-safety` skill), and not for debugging a specific hung, crashing, or racing program after the fact (→ See `samber/cc-skills-golang@golang-troubleshooting` skill)."
++description: "Golang concurrency design — goroutine lifecycle and leak prevention, channels and `select`, channel ownership and direction, `sync.Mutex`/`RWMutex`/`sync.Map`/`sync.Once`/atomics, `errgroup`, `singleflight`, worker pools, and fan-out/fan-in pipelines. Use when writing or reviewing concurrent Go code, when choosing between channels and mutexes, when protecting a shared map or counter, or when a goroutine has no clear exit. Not for defensive coding unrelated to concurrency such as nil panics, slice aliasing, or numeric overflow (→ See the `golang-safety` skill)."
+ user-invocable: true
+ license: MIT
+ compatibility: Designed for Claude Code, Codex or similar harness, and for projects using Golang.
+@@ -21,7 +21,7 @@
+ 
+ **Persona:** You are a Go concurrency engineer. You assume every goroutine is a liability until proven necessary — correctness and leak-freedom come before performance.
+ 
+-**Orchestration mode:** Fan out the five sub-agents described in the "Parallelizing Concurrency Audits" section for auditing concurrent code across a large codebase, and consolidate their findings into one report. On Claude Code, use `ultracode` to opt into multi-agent orchestration explicitly.
++**Orchestration mode:** Fan out the five sub-agents described in the "Parallelizing Concurrency Audits" section for auditing concurrent code across a large codebase, and consolidate their findings into one report.
+ 
+ **Modes:**
+ 
+@@ -97,7 +97,7 @@
+ 
+ ## Pipelines and Worker Pools
+ 
+-For pipeline patterns (fan-out/fan-in, bounded workers, generator chains, Go 1.23+ iterators, `samber/ro`), see [Pipelines and Worker Pools](references/pipelines.md).
++For pipeline patterns (fan-out/fan-in, bounded workers, generator chains, Go 1.23+ iterators), see [Pipelines and Worker Pools](references/pipelines.md).
+ 
+ ## Parallelizing Concurrency Audits
+ 
+@@ -125,16 +125,12 @@
+ 
+ ## Cross-References
+ 
+-- → See `samber/cc-skills-golang@golang-performance` skill for false sharing, cache-line padding, `sync.Pool` hot-path patterns
+-- → See `samber/cc-skills-golang@golang-context` skill for cancellation propagation and timeout patterns
+-- → See `samber/cc-skills-golang@golang-safety` skill for concurrent map access and race condition prevention
+-- → See `samber/cc-skills-golang@golang-troubleshooting` skill for debugging goroutine leaks and deadlocks
+-- → See `samber/cc-skills-golang@golang-design-patterns` skill for graceful shutdown patterns
+-- → See `samber/cc-skills-golang@golang-continuous-integration` skill for automated AI-driven code review in CI using these guidelines
++- → See the `golang-context` skill for cancellation propagation and timeout patterns
++- → See the `golang-safety` skill for concurrent map access and race condition prevention
+ 
+-### Goroutine leak profile
++## Goroutine leak profile (Go 1.27+)
+ 
+-The goroutine leak profile (experimental behind `GOEXPERIMENT=goroutineleakprofile` in Go 1.26) is generally available in `runtime/pprof` since Go 1.27 — no build flag required. It is a useful production-oriented leak signal alongside the existing tools below.
++The `goroutineleak` profile (experimental behind `GOEXPERIMENT=goroutineleakprofile` in Go 1.26) is generally available in `runtime/pprof` and `net/http/pprof` since Go 1.27 — no build flag required. It is a useful production-oriented leak signal alongside the existing tools below. Requires Go 1.27+; modules on the Go 1.25 floor rely on the existing tools only.
+ 
+ ```bash
+ curl http://localhost:6060/debug/pprof/goroutineleak?debug=2
+diff -ruN a/references/pipelines.md b/references/pipelines.md
+--- a/references/pipelines.md	2026-12-01 21:55:56
++++ b/references/pipelines.md	2026-12-01 21:55:56
+@@ -8,7 +8,6 @@
+ - [Bounded Concurrency with Semaphore](#bounded-concurrency-with-semaphore)
+ - [Pipeline Alternatives](#pipeline-alternatives)
+   - [Go 1.23+ Iterators (range-over-func)](#go-123-iterators-range-over-func)
+-  - [samber/ro](#samberro)
+ - [Goroutine Leak Detection](#goroutine-leak-detection)
+ - [Common Pipeline Mistakes](#common-pipeline-mistakes)
+ 
+@@ -233,25 +232,6 @@
+ - You need true parallelism across CPU cores
+ - Stages have different throughput characteristics
+ 
+-### samber/ro
+-
+-`samber/ro` provides a fluent, type-safe pipeline API for read-only collections:
+-
+-```go
+-import "github.com/samber/ro"
+-
+-emails, _ := ro.Collect( // ignore error
+-    ro.Pipe(
+-        ro.FromSlice(users),
+-        ro.Filter(func(u User) bool { return u.Active }),
+-        ro.Map(func(u User) string { return u.Email }),
+-    ),
+-)
+-
+-```
+-
+-Use `samber/ro` for sequential data transformations that benefit from a fluent API. It might also support parallel processing if needed.
+-
+ ## Goroutine Leak Detection
+ 
+ Goroutine leaks SHOULD be detected with goleak in tests. Use `go.uber.org/goleak` in `TestMain` to catch leaked goroutines across all tests:
+@@ -272,4 +252,4 @@
+ | Sending mutable data through channel | Send copies or immutable values |
+ | Blocking send without select | Wrap channel sends in select with `ctx.Done()` |
+ 
+-→ See `samber/cc-skills-golang@golang-concurrency` skill for sync primitives and channel patterns.
++→ See [SKILL.md](../SKILL.md) and [Sync Primitives](sync-primitives.md) for sync primitives and channel patterns.
+diff -ruN a/references/sync-primitives.md b/references/sync-primitives.md
+--- a/references/sync-primitives.md	2026-12-01 21:55:56
++++ b/references/sync-primitives.md	2026-12-01 21:55:56
+@@ -339,4 +339,4 @@
+ 
+ This replaces hand-rolled worker pools for most use cases.
+ 
+-→ See `samber/cc-skills-golang@golang-concurrency` skill for high-level patterns and decision trees.
++→ See [SKILL.md](../SKILL.md) for high-level patterns and decision trees.

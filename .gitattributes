@@ -1,0 +1,3 @@
+# Keep LF on Windows checkouts — bash fails on CRLF scripts ("$'\r': command not found")
+*.sh text eol=lf
+*.md text eol=lf

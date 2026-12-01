@@ -1,0 +1,15 @@
+diff -ruN a/SKILL.md b/SKILL.md
+--- a/SKILL.md	2026-12-01 21:55:56
++++ b/SKILL.md	2026-12-01 21:55:56
+@@ -137,9 +137,9 @@
+ 
+ ## How These Rules Work
+ 
+-### MongoDB MCP Integration
++### MongoDB MCP Integration (optional)
+ 
+-For automatic verification, connect the [MongoDB MCP Server](https://github.com/mongodb-js/mongodb-mcp-server).
++For automatic verification, optionally connect the [MongoDB MCP Server](https://github.com/mongodb-js/mongodb-mcp-server). Without it, give the user the verification queries to run and work from their output.
+ 
+ If the MCP server is running and connected, I can automatically run verification commands to check your actual schema, document sizes, array lengths, index usage, slow query logs, and more. This allows me to provide tailored recommendations based on your real data, not just code patterns.
+ 

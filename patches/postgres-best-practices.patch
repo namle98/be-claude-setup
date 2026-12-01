@@ -1,0 +1,568 @@
+diff -ruN a/SKILL.md b/SKILL.md
+--- a/SKILL.md	2026-12-01 21:55:56
++++ b/SKILL.md	2026-12-01 21:55:56
+@@ -1,6 +1,6 @@
+ ---
+-name: supabase-postgres-best-practices
+-description: "Postgres best practices maintained by Supabase, for Postgres running anywhere. Load this skill BEFORE writing or changing anything that lives in a Postgres database: creating or altering tables and columns (including choosing column types), schema design, migrations and declarative schema files, RLS policies and the tests that verify them, indexes, triggers, database functions, queues and scheduled jobs (pg_cron, pgmq), vector/semantic search (pgvector), and restoring dumps (pg_restore) or importing data. Also load it when diagnosing slow queries, high CPU, timeouts, EXPLAIN plans, connection exhaustion, locking, bloat, or rows visible to the wrong user or tenant. This is not just a performance guide — schema, migration, security, and SQL authoring tasks need these rules too, even for a one-column change or a single query."
++name: postgres-best-practices
++description: "Postgres query, index, connection, locking, and performance best practices (originally supabase-postgres-best-practices, maintained by Supabase), for Postgres running anywhere. Use when writing or reviewing SQL queries or indexes for Postgres, diagnosing slow queries, high CPU, timeouts, EXPLAIN plans, connection exhaustion or pooling issues, locking, deadlocks, bloat or vacuum, or tuning pagination, upserts, batch writes, JSONB and full-text search. For table/column/type/primary-key design use the postgresql-table-design skill."
+ license: MIT
+ metadata:
+   author: supabase
+@@ -10,7 +10,7 @@
+   abstract: Comprehensive Postgres performance optimization guide for developers using Supabase and Postgres. Contains performance rules across 8 categories, prioritized by impact from critical (query performance, connection management) to incremental (advanced features). Each rule includes detailed explanations, incorrect vs. correct SQL examples, query plan analysis, and specific performance metrics to guide automated optimization and code generation.
+ ---
+ 
+-# Supabase Postgres Best Practices
++# Postgres Best Practices
+ 
+ Comprehensive performance optimization guide for Postgres, maintained by Supabase. Contains rules across 8 categories, prioritized by impact to guide automated query optimization and schema design.
+ 
+@@ -22,7 +22,7 @@
+ - Reviewing database performance issues
+ - Configuring connection pooling or scaling
+ - Optimizing for Postgres-specific features
+-- Working with Row-Level Security (RLS)
++- Managing roles and privileges
+ 
+ ## Rule Categories by Priority
+ 
+@@ -30,7 +30,7 @@
+ |----------|----------|--------|--------|
+ | 1 | Query Performance | CRITICAL | `query-` |
+ | 2 | Connection Management | CRITICAL | `conn-` |
+-| 3 | Security & RLS | CRITICAL | `security-` |
++| 3 | Security & Privileges | CRITICAL | `security-` |
+ | 4 | Schema Design | HIGH | `schema-` |
+ | 5 | Concurrency & Locking | MEDIUM-HIGH | `lock-` |
+ | 6 | Data Access Patterns | MEDIUM | `data-` |
+@@ -53,12 +53,10 @@
+ - Correct SQL example with explanation
+ - Optional EXPLAIN output or metrics
+ - Additional context and references
+-- Supabase-specific notes (when applicable)
+ 
++Data types, primary keys, foreign-key indexes, and identifier naming are covered by the `postgresql-table-design` skill.
++
+ ## References
+ 
+ - https://www.postgresql.org/docs/current/
+-- https://supabase.com/docs
+ - https://wiki.postgresql.org/wiki/Performance_Optimization
+-- https://supabase.com/docs/guides/database/overview
+-- https://supabase.com/docs/guides/auth/row-level-security
+diff -ruN a/references/_sections.md b/references/_sections.md
+--- a/references/_sections.md	2026-12-01 21:55:56
++++ b/references/_sections.md	2026-12-01 21:55:56
+@@ -14,13 +14,13 @@
+ **Impact:** CRITICAL
+ **Description:** Connection pooling, limits, and serverless strategies. Critical for applications with high concurrency or serverless deployments.
+ 
+-## 3. Security & RLS (security)
++## 3. Security & Privileges (security)
+ **Impact:** CRITICAL
+-**Description:** Row-Level Security policies, privilege management, and authentication patterns.
++**Description:** Privilege management and least-privilege roles.
+ 
+ ## 4. Schema Design (schema)
+ **Impact:** HIGH
+-**Description:** Table design, index strategies, partitioning, and data type selection. Foundation for long-term performance.
++**Description:** Constraints and partitioning. Data types, primary keys, and FK indexes live in the `postgresql-table-design` skill.
+ 
+ ## 5. Concurrency & Locking (lock)
+ **Impact:** MEDIUM-HIGH
+diff -ruN a/references/advanced-full-text-search.md b/references/advanced-full-text-search.md
+--- a/references/advanced-full-text-search.md	2026-12-01 21:55:56
++++ b/references/advanced-full-text-search.md	2026-12-01 21:55:56
+@@ -52,4 +52,4 @@
+ to_tsquery('post:*')
+ ```
+ 
+-Reference: [Full Text Search](https://supabase.com/docs/guides/database/full-text-search)
++Reference: [Full Text Search](https://www.postgresql.org/docs/current/textsearch.html)
+diff -ruN a/references/conn-limits.md b/references/conn-limits.md
+--- a/references/conn-limits.md	2026-12-01 21:55:56
++++ b/references/conn-limits.md	2026-12-01 21:55:56
+@@ -41,4 +41,4 @@
+ select count(*), state from pg_stat_activity group by state;
+ ```
+ 
+-Reference: [Database Connections](https://supabase.com/docs/guides/platform/performance#connection-management)
++Reference: [Database Connections](https://www.postgresql.org/docs/current/runtime-config-connection.html)
+diff -ruN a/references/conn-pooling.md b/references/conn-pooling.md
+--- a/references/conn-pooling.md	2026-12-01 21:55:56
++++ b/references/conn-pooling.md	2026-12-01 21:55:56
+@@ -38,4 +38,4 @@
+ - **Transaction mode**: connection returned after each transaction (best for most apps)
+ - **Session mode**: connection held for entire session (needed for prepared statements, temp tables)
+ 
+-Reference: [Connection Pooling](https://supabase.com/docs/guides/database/connecting-to-postgres#connection-pooler)
++Reference: [Connection Pooling](https://www.pgbouncer.org/features.html)
+diff -ruN a/references/conn-prepared-statements.md b/references/conn-prepared-statements.md
+--- a/references/conn-prepared-statements.md	2026-12-01 21:55:56
++++ b/references/conn-prepared-statements.md	2026-12-01 21:55:56
+@@ -20,27 +20,33 @@
+ -- ERROR: prepared statement "get_user" does not exist
+ ```
+ 
+-**Correct (use unnamed statements or session mode):**
++**Correct (use unnamed statements, a pooler that tracks prepares, or session mode):**
+ 
+ ```sql
+ -- Option 1: Use unnamed prepared statements (most ORMs do this automatically)
+ -- The query is prepared and executed in a single protocol message
+ 
+--- Option 2: Deallocate after use in transaction mode
+-prepare get_user as select * from users where id = $1;
+-execute get_user(123);
+-deallocate get_user;
++-- Option 2: PgBouncer >= 1.21 with max_prepared_statements > 0 (e.g. 200)
++-- PgBouncer tracks protocol-level named prepares and re-prepares them on whichever
++-- server connection the client lands on. SQL-level PREPARE/EXECUTE is still unsupported.
+ 
+--- Option 3: Use session mode pooling (port 5432 vs 6543)
++-- Option 3: Use session mode pooling (or a direct connection)
+ -- Connection is held for entire session, prepared statements persist
++
++-- Note: PREPARE ... ; EXECUTE ...; DEALLOCATE ...; sent as separate statements does
++-- NOT help under transaction pooling — each statement may run on a different server
++-- connection, so DEALLOCATE can hit a backend that never saw the PREPARE.
+ ```
+ 
+ Check your driver settings:
+ 
+ ```sql
+--- Many drivers use prepared statements by default
+--- Node.js pg: { prepare: false } to disable
++-- Many drivers use named/cached prepared statements by default
++-- node-postgres (pg): unnamed unless you pass `name` in the query config — don't, behind a transaction pooler
++-- postgres.js: postgres(url, { prepare: false }) to disable
++-- pgx (Go): default_query_exec_mode=exec (or simple_protocol) in the conn string, or
++--           statement_cache_capacity=0, unless PgBouncer >= 1.21 max_prepared_statements is on
+ -- JDBC: prepareThreshold=0 to disable
+ ```
+ 
+-Reference: [Prepared Statements with Pooling](https://supabase.com/docs/guides/database/connecting-to-postgres#connection-pool-modes)
++Reference: [PgBouncer max_prepared_statements](https://www.pgbouncer.org/config.html#max_prepared_statements)
+diff -ruN a/references/data-n-plus-one.md b/references/data-n-plus-one.md
+--- a/references/data-n-plus-one.md	2026-12-01 21:55:56
++++ b/references/data-n-plus-one.md	2026-12-01 21:55:56
+@@ -50,4 +50,4 @@
+ -- Application passes: [1, 2, 3, 4, 5, ...]
+ ```
+ 
+-Reference: [N+1 Query Problem](https://supabase.com/docs/guides/database/query-optimization)
++Reference: [Performance Tips](https://www.postgresql.org/docs/current/performance-tips.html)
+diff -ruN a/references/data-pagination.md b/references/data-pagination.md
+--- a/references/data-pagination.md	2026-12-01 21:55:56
++++ b/references/data-pagination.md	2026-12-01 21:55:56
+@@ -47,4 +47,4 @@
+ limit 20;
+ ```
+ 
+-Reference: [Pagination](https://supabase.com/docs/guides/database/pagination)
++Reference: [LIMIT and OFFSET](https://www.postgresql.org/docs/current/queries-limit.html)
+diff -ruN a/references/monitor-explain-analyze.md b/references/monitor-explain-analyze.md
+--- a/references/monitor-explain-analyze.md	2026-12-01 21:55:56
++++ b/references/monitor-explain-analyze.md	2026-12-01 21:55:56
+@@ -42,4 +42,4 @@
+ -- Sort Method: external merge = work_mem too low
+ ```
+ 
+-Reference: [EXPLAIN](https://supabase.com/docs/guides/database/inspect)
++Reference: [EXPLAIN](https://www.postgresql.org/docs/current/using-explain.html)
+diff -ruN a/references/monitor-pg-stat-statements.md b/references/monitor-pg-stat-statements.md
+--- a/references/monitor-pg-stat-statements.md	2026-12-01 21:55:56
++++ b/references/monitor-pg-stat-statements.md	2026-12-01 21:55:56
+@@ -52,4 +52,4 @@
+ order by mean_exec_time desc;
+ ```
+ 
+-Reference: [pg_stat_statements](https://supabase.com/docs/guides/database/extensions/pg_stat_statements)
++Reference: [pg_stat_statements](https://www.postgresql.org/docs/current/pgstatstatements.html)
+diff -ruN a/references/monitor-vacuum-analyze.md b/references/monitor-vacuum-analyze.md
+--- a/references/monitor-vacuum-analyze.md	2026-12-01 21:55:56
++++ b/references/monitor-vacuum-analyze.md	2026-12-01 21:55:56
+@@ -52,4 +52,4 @@
+ select * from pg_stat_progress_vacuum;
+ ```
+ 
+-Reference: [VACUUM](https://supabase.com/docs/guides/database/database-size#vacuum-operations)
++Reference: [VACUUM](https://www.postgresql.org/docs/current/routine-vacuuming.html)
+diff -ruN a/references/query-missing-indexes.md b/references/query-missing-indexes.md
+--- a/references/query-missing-indexes.md	2026-12-01 21:55:56
++++ b/references/query-missing-indexes.md	2026-12-01 21:55:56
+@@ -40,4 +40,4 @@
+ join orders o on o.customer_id = c.id;
+ ```
+ 
+-Reference: [Query Optimization](https://supabase.com/docs/guides/database/query-optimization)
++Reference: [Indexes](https://www.postgresql.org/docs/current/indexes.html)
+diff -ruN a/references/schema-data-types.md b/references/schema-data-types.md
+--- a/references/schema-data-types.md	2026-12-01 21:55:56
++++ b/references/schema-data-types.md	1970-01-01 08:00:00
+@@ -1,46 +0,0 @@
+----
+-title: Choose Appropriate Data Types
+-impact: HIGH
+-impactDescription: 50% storage reduction, faster comparisons
+-tags: data-types, schema, storage, performance
+----
+-
+-## Choose Appropriate Data Types
+-
+-Using the right data types reduces storage, improves query performance, and prevents bugs.
+-
+-**Incorrect (wrong data types):**
+-
+-```sql
+-create table users (
+-  id int,                    -- Will overflow at 2.1 billion
+-  email varchar(255),        -- Unnecessary length limit
+-  created_at timestamp,      -- Missing timezone info
+-  is_active varchar(5),      -- String for boolean
+-  price varchar(20)          -- String for numeric
+-);
+-```
+-
+-**Correct (appropriate data types):**
+-
+-```sql
+-create table users (
+-  id bigint generated always as identity primary key,  -- 9 quintillion max
+-  email text,                     -- No artificial limit, same performance as varchar
+-  created_at timestamptz,         -- Always store timezone-aware timestamps
+-  is_active boolean default true, -- 1 byte vs variable string length
+-  price numeric(10,2)             -- Exact decimal arithmetic
+-);
+-```
+-
+-Key guidelines:
+-
+-```sql
+--- IDs: use bigint, not int (future-proofing)
+--- Strings: use text, not varchar(n) unless constraint needed
+--- Time: use timestamptz, not timestamp
+--- Money: use numeric, not float (precision matters)
+--- Enums: use text with check constraint or create enum type
+-```
+-
+-Reference: [Data Types](https://www.postgresql.org/docs/current/datatype.html)
+diff -ruN a/references/schema-foreign-key-indexes.md b/references/schema-foreign-key-indexes.md
+--- a/references/schema-foreign-key-indexes.md	2026-12-01 21:55:56
++++ b/references/schema-foreign-key-indexes.md	1970-01-01 08:00:00
+@@ -1,59 +0,0 @@
+----
+-title: Index Foreign Key Columns
+-impact: HIGH
+-impactDescription: 10-100x faster JOINs and CASCADE operations
+-tags: foreign-key, indexes, joins, schema
+----
+-
+-## Index Foreign Key Columns
+-
+-Postgres does not automatically index foreign key columns. Missing indexes cause slow JOINs and CASCADE operations.
+-
+-**Incorrect (unindexed foreign key):**
+-
+-```sql
+-create table orders (
+-  id bigint generated always as identity primary key,
+-  customer_id bigint references customers(id) on delete cascade,
+-  total numeric(10,2)
+-);
+-
+--- No index on customer_id!
+--- JOINs and ON DELETE CASCADE both require full table scan
+-select * from orders where customer_id = 123;  -- Seq Scan
+-delete from customers where id = 123;          -- Locks table, scans all orders
+-```
+-
+-**Correct (indexed foreign key):**
+-
+-```sql
+-create table orders (
+-  id bigint generated always as identity primary key,
+-  customer_id bigint references customers(id) on delete cascade,
+-  total numeric(10,2)
+-);
+-
+--- Always index the FK column
+-create index orders_customer_id_idx on orders (customer_id);
+-
+--- Now JOINs and cascades are fast
+-select * from orders where customer_id = 123;  -- Index Scan
+-delete from customers where id = 123;          -- Uses index, fast cascade
+-```
+-
+-Find missing FK indexes:
+-
+-```sql
+-select
+-  conrelid::regclass as table_name,
+-  a.attname as fk_column
+-from pg_constraint c
+-join pg_attribute a on a.attrelid = c.conrelid and a.attnum = any(c.conkey)
+-where c.contype = 'f'
+-  and not exists (
+-    select 1 from pg_index i
+-    where i.indrelid = c.conrelid and a.attnum = any(i.indkey)
+-  );
+-```
+-
+-Reference: [Foreign Keys](https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-FK)
+diff -ruN a/references/schema-lowercase-identifiers.md b/references/schema-lowercase-identifiers.md
+--- a/references/schema-lowercase-identifiers.md	2026-12-01 21:55:56
++++ b/references/schema-lowercase-identifiers.md	1970-01-01 08:00:00
+@@ -1,55 +0,0 @@
+----
+-title: Use Lowercase Identifiers for Compatibility
+-impact: MEDIUM
+-impactDescription: Avoid case-sensitivity bugs with tools, ORMs, and AI assistants
+-tags: naming, identifiers, case-sensitivity, schema, conventions
+----
+-
+-## Use Lowercase Identifiers for Compatibility
+-
+-PostgreSQL folds unquoted identifiers to lowercase. Quoted mixed-case identifiers require quotes forever and cause issues with tools, ORMs, and AI assistants that may not recognize them.
+-
+-**Incorrect (mixed-case identifiers):**
+-
+-```sql
+--- Quoted identifiers preserve case but require quotes everywhere
+-CREATE TABLE "Users" (
+-  "userId" bigint PRIMARY KEY,
+-  "firstName" text,
+-  "lastName" text
+-);
+-
+--- Must always quote or queries fail
+-SELECT "firstName" FROM "Users" WHERE "userId" = 1;
+-
+--- This fails - Users becomes users without quotes
+-SELECT firstName FROM Users;
+--- ERROR: relation "users" does not exist
+-```
+-
+-**Correct (lowercase snake_case):**
+-
+-```sql
+--- Unquoted lowercase identifiers are portable and tool-friendly
+-CREATE TABLE users (
+-  user_id bigint PRIMARY KEY,
+-  first_name text,
+-  last_name text
+-);
+-
+--- Works without quotes, recognized by all tools
+-SELECT first_name FROM users WHERE user_id = 1;
+-```
+-
+-Common sources of mixed-case identifiers:
+-
+-```sql
+--- ORMs often generate quoted camelCase - configure them to use snake_case
+--- Migrations from other databases may preserve original casing
+--- Some GUI tools quote identifiers by default - disable this
+-
+--- If stuck with mixed-case, create views as a compatibility layer
+-CREATE VIEW users AS SELECT "userId" AS user_id, "firstName" AS first_name FROM "Users";
+-```
+-
+-Reference: [Identifiers and Key Words](https://www.postgresql.org/docs/current/sql-syntax-lexical.html#SQL-SYNTAX-IDENTIFIERS)
+diff -ruN a/references/schema-primary-keys.md b/references/schema-primary-keys.md
+--- a/references/schema-primary-keys.md	2026-12-01 21:55:56
++++ b/references/schema-primary-keys.md	1970-01-01 08:00:00
+@@ -1,61 +0,0 @@
+----
+-title: Select Optimal Primary Key Strategy
+-impact: HIGH
+-impactDescription: Better index locality, reduced fragmentation
+-tags: primary-key, identity, uuid, serial, schema
+----
+-
+-## Select Optimal Primary Key Strategy
+-
+-Primary key choice affects insert performance, index size, and replication
+-efficiency.
+-
+-**Incorrect (problematic PK choices):**
+-
+-```sql
+--- identity is the SQL-standard approach
+-create table users (
+-  id serial primary key  -- Works, but IDENTITY is recommended
+-);
+-
+--- Random UUIDs (v4) cause index fragmentation
+-create table orders (
+-  id uuid default gen_random_uuid() primary key  -- UUIDv4 = random = scattered inserts
+-);
+-```
+-
+-**Correct (optimal PK strategies):**
+-
+-```sql
+--- Use IDENTITY for sequential IDs (SQL-standard, best for most cases)
+-create table users (
+-  id bigint generated always as identity primary key
+-);
+-
+--- For distributed systems needing UUIDs, use UUIDv7 (time-ordered)
+--- Requires pg_uuidv7 extension: create extension pg_uuidv7;
+-create table orders (
+-  id uuid default uuid_generate_v7() primary key  -- Time-ordered, no fragmentation
+-);
+-
+--- Alternative: time-prefixed IDs for sortable, distributed IDs (no extension needed)
+-create table events (
+-  id text default concat(
+-    to_char(now() at time zone 'utc', 'YYYYMMDDHH24MISSMS'),
+-    gen_random_uuid()::text
+-  ) primary key
+-);
+-```
+-
+-Guidelines:
+-
+-- Single database: `bigint identity` (sequential, 8 bytes, SQL-standard)
+-- Distributed/exposed IDs: UUIDv7 (requires pg_uuidv7) or ULID (time-ordered, no
+-  fragmentation)
+-- `serial` works but `identity` is SQL-standard and preferred for new
+-  applications
+-- Avoid random UUIDs (v4) as primary keys on large tables (causes index
+-  fragmentation)
+-
+-Reference:
+-[Identity Columns](https://www.postgresql.org/docs/current/sql-createtable.html#SQL-CREATETABLE-PARMS-GENERATED-IDENTITY)
+diff -ruN a/references/security-privileges.md b/references/security-privileges.md
+--- a/references/security-privileges.md	2026-12-01 21:55:56
++++ b/references/security-privileges.md	2026-12-01 21:55:56
+@@ -51,4 +51,4 @@
+ revoke all on all tables in schema public from public;
+ ```
+ 
+-Reference: [Roles and Privileges](https://supabase.com/blog/postgres-roles-and-privileges)
++Reference: [Privileges](https://www.postgresql.org/docs/current/ddl-priv.html)
+diff -ruN a/references/security-rls-basics.md b/references/security-rls-basics.md
+--- a/references/security-rls-basics.md	2026-12-01 21:55:56
++++ b/references/security-rls-basics.md	1970-01-01 08:00:00
+@@ -1,50 +0,0 @@
+----
+-title: Enable Row Level Security for Multi-Tenant Data
+-impact: CRITICAL
+-impactDescription: Database-enforced tenant isolation, prevent data leaks
+-tags: rls, row-level-security, multi-tenant, security
+----
+-
+-## Enable Row Level Security for Multi-Tenant Data
+-
+-Row Level Security (RLS) enforces data access at the database level, ensuring users only see their own data.
+-
+-**Incorrect (application-level filtering only):**
+-
+-```sql
+--- Relying only on application to filter
+-select * from orders where user_id = $current_user_id;
+-
+--- Bug or bypass means all data is exposed!
+-select * from orders;  -- Returns ALL orders
+-```
+-
+-**Correct (database-enforced RLS):**
+-
+-```sql
+--- Enable RLS on the table
+-alter table orders enable row level security;
+-
+--- Create policy for users to see only their orders
+-create policy orders_user_policy on orders
+-  for all
+-  using (user_id = current_setting('app.current_user_id')::bigint);
+-
+--- Force RLS even for table owners
+-alter table orders force row level security;
+-
+--- Set user context and query
+-set app.current_user_id = '123';
+-select * from orders;  -- Only returns orders for user 123
+-```
+-
+-Policy for authenticated role:
+-
+-```sql
+-create policy orders_user_policy on orders
+-  for all
+-  to authenticated
+-  using (user_id = auth.uid());
+-```
+-
+-Reference: [Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security)
+diff -ruN a/references/security-rls-performance.md b/references/security-rls-performance.md
+--- a/references/security-rls-performance.md	2026-12-01 21:55:56
++++ b/references/security-rls-performance.md	1970-01-01 08:00:00
+@@ -1,63 +0,0 @@
+----
+-title: Optimize RLS Policies for Performance
+-impact: HIGH
+-impactDescription: 5-10x faster RLS queries with proper patterns
+-tags: rls, performance, security, optimization
+----
+-
+-## Optimize RLS Policies for Performance
+-
+-Poorly written RLS policies can cause severe performance issues. Use subqueries and indexes strategically.
+-
+-**Incorrect (function called for every row):**
+-
+-```sql
+-create policy orders_policy on orders
+-  using (auth.uid() = user_id);  -- auth.uid() called per row!
+-
+--- With 1M rows, auth.uid() is called 1M times
+-```
+-
+-**Correct (wrap functions in SELECT):**
+-
+-```sql
+-create policy orders_policy on orders
+-  using ((select auth.uid()) = user_id);  -- Called once, cached
+-
+--- 100x+ faster on large tables
+-```
+-
+-Use security definer functions for complex checks:
+-
+-`SECURITY DEFINER` functions run with the creator's privileges and bypass RLS on any tables they touch — which is what makes them useful for internal lookups, but also what makes them dangerous if misused. Always include an explicit `auth.uid()` check inside the function body, keep them in a non-exposed schema, and revoke `EXECUTE` from any role that shouldn't call them directly.
+-
+-```sql
+--- Create helper function in a private schema
+-create or replace function private.is_team_member(team_id bigint)
+-returns boolean
+-language sql
+-security definer
+-set search_path = ''
+-as $$
+-  select exists (
+-    select 1 from public.team_members
+-    -- always check the calling user's identity inside the function
+-    where team_id = $1 and user_id = (select auth.uid())
+-  );
+-$$;
+-
+--- Revoke direct execution from public roles
+-revoke execute on function private.is_team_member(bigint) from PUBLIC, anon, authenticated, service_role;
+-
+--- Use in policy (indexed lookup, not per-row check)
+-create policy team_orders_policy on orders
+-  using ((select private.is_team_member(team_id)));
+-```
+-
+-Always add indexes on columns used in RLS policies:
+-
+-```sql
+-create index orders_user_id_idx on orders (user_id);
+-```
+-
+-Reference: [RLS Performance](https://supabase.com/docs/guides/database/postgres/row-level-security#rls-performance-recommendations)

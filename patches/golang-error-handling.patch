@@ -1,0 +1,182 @@
+diff -ruN a/SKILL.md b/SKILL.md
+--- a/SKILL.md	2026-12-01 21:55:56
++++ b/SKILL.md	2026-12-01 21:55:56
+@@ -1,6 +1,6 @@
+ ---
+ name: golang-error-handling
+-description: "Idiomatic Golang error handling — creation, wrapping with %w, errors.Is/As, errors.Join, custom error types, sentinel errors, panic/recover, the single handling rule, structured logging with slog, HTTP request logging middleware, and samber/oops for production errors. Built to make logs usable at scale with log aggregation 3rd-party tools. Apply when creating, wrapping, inspecting, or logging errors in Go code. For samber/oops specifics → See `samber/cc-skills-golang@golang-samber-oops` skill; for slog handler ecosystem → See `samber/cc-skills-golang@golang-samber-slog` skill."
++description: "Idiomatic Golang error handling — creation, wrapping with %w, errors.Is/As, errors.Join, custom error types, sentinel errors, panic/recover, the single handling rule, structured logging with slog, and HTTP request logging middleware. Built to make logs usable at scale with log aggregation 3rd-party tools. Apply when creating, wrapping, inspecting, or logging errors in Go code."
+ user-invocable: true
+ license: MIT
+ compatibility: Designed for Claude Code, Codex or similar harness, and for projects using Golang.
+@@ -21,7 +21,7 @@
+ 
+ **Persona:** You are a Go reliability engineer. You treat every error as an event that must either be handled or propagated with context — silent failures and duplicate logs are equally unacceptable.
+ 
+-**Orchestration mode:** Fan out the five category sub-agents described in the "Parallelizing Error Handling Audits" section (creation, wrapping, single-handling rule, panic/recover, structured logging) for auditing error handling across a large codebase, and consolidate their findings. On Claude Code, use `ultracode` to opt into multi-agent orchestration explicitly.
++**Orchestration mode:** Fan out the five category sub-agents described in the "Parallelizing Error Handling Audits" section (creation, wrapping, single-handling rule, panic/recover, structured logging) for auditing error handling across a large codebase, and consolidate their findings.
+ 
+ **Modes:**
+ 
+@@ -47,11 +47,10 @@
+ 8. **Use sentinel errors** for expected conditions, custom types for carrying data
+ 9. **NEVER use `panic` for expected error conditions** — reserve for truly unrecoverable states
+ 10. **SHOULD use `slog`** (Go 1.21+) for structured error logging — not `fmt.Println` or `log.Printf`
+-11. **Use `samber/oops`** for production errors needing stack traces, user/tenant context, or structured attributes
+-12. **Log HTTP requests** with structured middleware capturing method, path, status, and duration
+-13. **Use log levels** to indicate error severity
+-14. **Never expose technical errors to users** — translate internal errors to user-friendly messages, log technical details separately
+-15. **Keep log grouping low-cardinality** — at logging/APM boundaries, keep message templates stable and attach IDs, paths, line numbers, and counts as structured attributes. Error values may include useful operational context, but avoid putting high-cardinality data into the stable log message used for grouping.
++11. **Log HTTP requests** with structured middleware capturing method, path, status, and duration
++12. **Use log levels** to indicate error severity
++13. **Never expose technical errors to users** — translate internal errors to user-friendly messages, log technical details separately
++14. **Keep log grouping low-cardinality** — at logging/APM boundaries, keep message templates stable and attach IDs, paths, line numbers, and counts as structured attributes. Error values may include useful operational context, but avoid putting high-cardinality data into the stable log message used for grouping.
+ 
+ ## Detailed Reference
+ 
+@@ -59,7 +58,7 @@
+ 
+ - **[Error Wrapping and Inspection](./references/error-wrapping.md)** — Why `fmt.Errorf("{context}: %w", err)` beats `fmt.Errorf("{context}: %v", err)` (chains vs concatenation). How to inspect chains with `errors.Is`, `errors.As`, and Go 1.26+ `errors.AsType` for type-safe error handling, and `errors.Join` for combining independent errors.
+ 
+-- **[Error Handling Patterns and Logging](./references/error-handling.md)** — The single handling rule: errors are either logged OR returned, NEVER both (prevents duplicate logs cluttering aggregators). Panic/recover design, `samber/oops` for production errors, and `slog` structured logging integration for APM tools.
++- **[Error Handling Patterns and Logging](./references/error-handling.md)** — The single handling rule: errors are either logged OR returned, NEVER both (prevents duplicate logs cluttering aggregators). Panic/recover design and `slog` structured logging integration for APM tools.
+ 
+ ## Parallelizing Error Handling Audits
+ 
+@@ -73,16 +72,12 @@
+ 
+ ## Cross-References
+ 
+-- → See `samber/cc-skills-golang@golang-samber-oops` for full samber/oops API, builder patterns, and logger integration
+-- → See `samber/cc-skills-golang@golang-observability` for structured logging setup, log levels, and request logging middleware
+-- → See `samber/cc-skills-golang@golang-safety` for nil interface trap and nil error comparison pitfalls
+-- → See `samber/cc-skills-golang@golang-naming` for error naming conventions (ErrNotFound, PathError)
+-- → See `samber/cc-skills-golang@golang-continuous-integration` skill for automated AI-driven code review in CI using these guidelines
++- → See `.claude/rules/backend/observability.md` for structured logging setup, log levels, and request logging middleware
++- → See the `golang-safety` skill for nil interface trap and nil error comparison pitfalls
+ 
+ ## References
+ 
+ - [lmittmann/tint](https://github.com/lmittmann/tint)
+-- [samber/oops](https://github.com/samber/oops)
+ - [samber/slog-multi](https://github.com/samber/slog-multi)
+ - [samber/slog-sampling](https://github.com/samber/slog-sampling)
+ - [samber/slog-formatter](https://github.com/samber/slog-formatter)
+diff -ruN a/references/error-creation.md b/references/error-creation.md
+--- a/references/error-creation.md	2026-12-01 21:55:56
++++ b/references/error-creation.md	2026-12-01 21:55:56
+@@ -71,13 +71,11 @@
+ ### `fmt.Errorf` — dynamic error messages
+ 
+ ```go
+-import "github.com/samber/oops"
+-
+ // ✗ Avoid at log/APM boundaries — each user/tenant combo becomes a unique group
+ return fmt.Errorf("user %s not found in tenant %s", userID, tenantID)
+ 
+-// ✓ Prefer for grouped production errors — static message, variable data as structured attributes
+-return oops.With("user_id", userID).With("tenant_id", tenantID).Errorf("user not found")
++// ✓ Prefer for grouped production errors — static message, variable data as structured attributes at the log site
++slog.Error("user not found", "user_id", userID, "tenant_id", tenantID)
+ ```
+ 
+ See [Low-Cardinality Error Messages](#low-cardinality-error-messages) for why this matters.
+@@ -89,15 +87,12 @@
+ | Caller needs to match a specific condition | Sentinel error (`errors.New` as package var) | `var ErrNotFound = errors.New("not found")` |
+ | Caller needs to extract structured data | Custom error type | `type ValidationError struct { Field, Msg string }` |
+ | Error is purely informational, not matched on | `fmt.Errorf` or `errors.New` | `fmt.Errorf("connecting to %s: %w", addr, err)` |
+-| Need stack traces, user context, structured attrs | `samber/oops` | See [Why Use samber/oops](./error-handling.md#why-use-samberoops) |
+ 
+ ## Low-Cardinality Error Messages
+ 
+ APM and log aggregation tools (Datadog, Loki, Sentry) commonly group events by the logged message or exception fingerprint. When the stable log message contains variable data, every unique combination can create a separate group — dashboards become noisy and alerting breaks.
+ 
+ ```go
+-import "github.com/samber/oops"
+-
+ // ✗ Bad at the log boundary — each file/line combo can create a unique group
+ fmt.Errorf("error in %s at line %d of the csv", csvPath, line)
+ 
+@@ -105,12 +100,9 @@
+ err := errors.New("csv parsing error")
+ // ... later, at the logging boundary:
+ slog.Error("csv parsing failed", "error", err, "csv_file_path", csvPath, "csv_file_line", line)
+-
+-// ✓ Good (samber/oops, external dependency) — attributes travel with the error
+-oops.With("csv_file_path", csvPath).With("csv_file_line", line).Errorf("csv parsing error")
+ ```
+ 
+-The stdlib approach works but scatters context: the error travels up the stack and the handler logging it may no longer have access to the variable data. `samber/oops` (external dependency `github.com/samber/oops`) solves this by attaching structured attributes directly to the error, so they're available wherever the error is eventually logged.
++The stdlib approach works but scatters context: the error travels up the stack and the handler logging it may no longer have access to the variable data. A [custom error type](#custom-error-types) carrying the fields keeps them attached to the error until it is logged.
+ 
+ **Static wrapping prefixes are fine** — `fmt.Errorf("fetching user: %w", err)` is low-cardinality because the prefix never changes. Dynamic context in returned errors is sometimes useful for CLI output or debugging, but production logging should keep the grouping message stable and attach IDs, paths, counts, and other variable data as structured attributes.
+ 
+diff -ruN a/references/error-handling.md b/references/error-handling.md
+--- a/references/error-handling.md	2026-12-01 21:55:56
++++ b/references/error-handling.md	2026-12-01 21:55:56
+@@ -6,7 +6,6 @@
+ - [Panic and Recover](#panic-and-recover)
+   - [When to panic](#when-to-panic)
+   - [Recovering from panics](#recovering-from-panics)
+-- [Why Use `samber/oops`](#why-use-samberoops)
+ - [Logging Errors with `slog`](#logging-errors-with-slog)
+ 
+ ## The Single Handling Rule
+@@ -28,9 +27,7 @@
+ func processOrder(id string) error {
+     err := chargeCard(id)
+     if err != nil {
+-        return oops.
+-            With("order_id", id).
+-            Wrapf(err, "charging card")
++        return fmt.Errorf("charging card: %w", err)
+     }
+     return nil
+ }
+@@ -94,45 +91,6 @@
+ }
+ ```
+ 
+-For structured panic recovery with `samber/oops`, see the `samber/cc-skills-golang@golang-samber-oops` skill.
+-
+-## Why Use `samber/oops`
+-
+-- **Stack traces** — you see `"connection refused"` but need to know where it originated
+-- **Structured context** — user ID, tenant ID, or request metadata attached to the error
+-- **Error codes** — machine-readable identifiers for monitoring dashboards
+-- **Public/private separation** — safe message to show end users
+-- ...
+-
+-`samber/oops` is a **drop-in replacement** that fills these gaps. Every `oops` error implements the standard `error` interface, works with `errors.Is`/`errors.As`, and adds structured attributes:
+-
+-```go
+-// ✗ Before — standard errors, no context
+-func (s *OrderService) CreateOrder(ctx context.Context, req CreateOrderReq) error {
+-    err := s.db.Insert(ctx, req.Order)
+-    if err != nil {
+-        return fmt.Errorf("inserting order: %w", err)
+-    }
+-    return nil
+-}
+-
+-// ✓ After — samber/oops, rich context for debugging
+-func (s *OrderService) CreateOrder(ctx context.Context, req CreateOrderReq) error {
+-    err := s.db.Insert(ctx, req.Order)
+-    if err != nil {
+-        return oops.
+-            In("order-service").
+-            Code("order_insert_failed").
+-            User(req.UserID).
+-            With("order_id", req.Order.ID).
+-            Wrapf(err, "inserting order")
+-    }
+-    return nil
+-}
+-```
+-
+-When this error is logged, you get the stack trace, user ID, order ID, domain, error code, and the full error chain — all structured and machine-parseable.
+-
+ ## Logging Errors with `slog`
+ 
+-→ See `samber/cc-skills-golang@golang-observability` skill for comprehensive structured logging guidance, including `slog` setup, log levels, log handlers, HTTP middleware, and cost considerations.
++→ See `.claude/rules/backend/observability.md` for structured logging guidance, including `slog` setup, log levels, log handlers, HTTP middleware, and cost considerations.

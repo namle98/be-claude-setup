@@ -1,0 +1,61 @@
+diff -ruN a/SKILL.md b/SKILL.md
+--- a/SKILL.md	2026-12-01 21:55:56
++++ b/SKILL.md	2026-12-01 21:55:56
+@@ -67,7 +67,7 @@
+ ## Indexing
+ 
+ - **B-tree**: default for equality/range (`=`, `<`, `>`, `BETWEEN`, `ORDER BY`).
+-- **Composite**: leftmost-prefix rule (`WHERE a = ? AND b > ?` uses `(a,b)`; `WHERE b = ?` does not). Most selective columns first.
++- **Composite**: leftmost-prefix rule (`WHERE a = ? AND b > ?` uses `(a,b)`; `WHERE b = ?` does not). Equality-filtered columns first, then range/sort columns.
+ - **Covering**: `CREATE INDEX ON tbl (id) INCLUDE (name, email)` for index-only scans.
+ - **Partial**: hot subsets, `CREATE INDEX ON tbl (user_id) WHERE status = 'active'`.
+ - **Expression**: `CREATE INDEX ON tbl (LOWER(email))`; the query must use the same expression.
+@@ -78,7 +78,7 @@
+ 
+ - Use for large tables (>100M rows) whose queries consistently filter on the partition key, or where maintenance (pruning, bulk replacement) follows a key.
+ - **RANGE** for time-series (`PARTITION BY RANGE (created_at)`; **TimescaleDB** automates it with retention and compression), **LIST** for discrete values, **HASH** for even distribution without a natural key.
+-- **Constraint exclusion**: the planner prunes partitions through their `CHECK` constraints; declarative partitioning (PG10+) creates them for you.
++- **Partition pruning**: with declarative partitioning the planner prunes using the partition bounds (`enable_partition_pruning`, PG11+, also at execution time); `CHECK`-based constraint exclusion applies only to legacy inheritance.
+ - Prefer declarative partitioning or hypertables. Do NOT use table inheritance.
+ - **Limitations**: no global UNIQUE constraints—include the partition key in PK/UNIQUE. FKs from partitioned tables need PG11+, FKs referencing a partitioned table need PG12+; on older versions, use triggers.
+ 
+@@ -87,11 +87,11 @@
+ ```sql
+ CREATE TABLE users (
+   user_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+-  email TEXT NOT NULL UNIQUE,
++  email TEXT NOT NULL,
+   name TEXT NOT NULL,
+   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+ );
+-CREATE UNIQUE INDEX ON users (LOWER(email));
++CREATE UNIQUE INDEX ON users (LOWER(email)); -- case-insensitive uniqueness; or make email CITEXT UNIQUE
+ CREATE INDEX ON users (created_at);
+ ```
+ 
+diff -ruN a/references/details.md b/references/details.md
+--- a/references/details.md	2026-12-01 21:55:56
++++ b/references/details.md	2026-12-01 21:55:56
+@@ -82,7 +82,7 @@
+ - **RANGE**: `PARTITION BY RANGE (created_at)`; create partitions with `CREATE TABLE logs_2024_01 PARTITION OF logs FOR VALUES FROM ('2024-01-01') TO ('2024-02-01')`. **TimescaleDB** automates time-based or ID-based partitioning with retention policies and compression.
+ - **LIST**: `PARTITION BY LIST (region)` with `FOR VALUES IN ('us-east', 'us-west')`.
+ - **HASH**: `PARTITION BY HASH (user_id)` creates N partitions by modulus, for even distribution when there is no natural key.
+-- **Constraint exclusion**: requires `CHECK` constraints on partitions for the planner to prune; auto-created for declarative partitioning (PG10+).
++- **Partition pruning**: declarative partitions are pruned using their partition bounds (PG11+, plan and execution time, `enable_partition_pruning`); `CHECK` constraints and `constraint_exclusion` matter only for legacy inheritance partitioning.
+ 
+ ## Generated columns
+ 
+@@ -127,11 +127,11 @@
+ ```sql
+ CREATE TABLE users (
+   user_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+-  email TEXT NOT NULL UNIQUE,
++  email TEXT NOT NULL,
+   name TEXT NOT NULL,
+   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+ );
+-CREATE UNIQUE INDEX ON users (LOWER(email));
++CREATE UNIQUE INDEX ON users (LOWER(email)); -- case-insensitive uniqueness; or make email CITEXT UNIQUE
+ CREATE INDEX ON users (created_at);
+ ```
+ 

@@ -1,0 +1,19 @@
+diff -ruN a/SKILL.md b/SKILL.md
+--- a/SKILL.md	2026-12-01 21:55:56
++++ b/SKILL.md	2026-12-01 21:55:56
+@@ -74,11 +74,10 @@
+ 
+ ## Cross-References
+ 
+-- → See the `samber/cc-skills-golang@golang-concurrency` skill for goroutine cancellation patterns using context
+-- → See the `samber/cc-skills-golang@golang-database` skill for context-aware database operations (QueryContext, ExecContext)
+-- → See the `samber/cc-skills-golang@golang-observability` skill for trace context propagation with OpenTelemetry
+-- → See the `samber/cc-skills-golang@golang-design-patterns` skill for timeout and resilience patterns
++- → See the `golang-concurrency` skill for goroutine cancellation patterns using context
++- → See `.claude/rules/backend/observability.md` for trace context propagation with OpenTelemetry
++- → See `.claude/rules/backend/resilience.md` for timeout and resilience patterns
+ 
+ ## Enforce with Linters
+ 
+-Many context pitfalls are caught automatically by linters: `govet`, `staticcheck`. → See the `samber/cc-skills-golang@golang-lint` skill for configuration and usage.
++Many context pitfalls are caught automatically by linters: `govet`, `staticcheck`. → See the `golang-lint` skill for configuration and usage.

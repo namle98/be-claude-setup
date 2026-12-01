@@ -1,0 +1,21 @@
+diff -ruN a/SKILL.md b/SKILL.md
+--- a/SKILL.md	2026-12-01 21:55:56
++++ b/SKILL.md	2026-12-01 21:55:56
+@@ -31,6 +31,8 @@
+ | Pool | redis-py, Jedis, go-redis | Each lease blocks if pool exhausted; size the pool to your concurrency |
+ | Multiplex | Lettuce, NRedisStack | Single connection; **cannot** carry blocking commands like `BLPOP` |
+ 
++Node.js: ioredis and node-redis multiplex — create one client per process and share it (commands are pipelined over its single connection; ioredis also offers `enableAutoPipelining`); use a separate, dedicated client for blocking commands and Pub/Sub subscribers.
++
+ ```python
+ # redis-py — connection pool
+ pool = redis.ConnectionPool(host="localhost", port=6379, max_connections=50)
+@@ -50,7 +52,7 @@
+ results = pipe.execute()
+ ```
+ 
+-Use **non-transactional** pipelining for performance, and `pipeline(transaction=True)` only when you actually need atomicity (see redis-core's transactions guidance).
++Use **non-transactional** pipelining for performance, and `pipeline(transaction=True)` only when you actually need atomicity (`MULTI`/`EXEC`; use `WATCH` or a Lua script for check-and-set).
+ 
+ See [references/pipelining.md](references/pipelining.md).
+ 

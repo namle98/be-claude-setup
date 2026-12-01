@@ -1,0 +1,36 @@
+diff -ruN a/SKILL.md b/SKILL.md
+--- a/SKILL.md	2026-12-01 21:55:56
++++ b/SKILL.md	2026-12-01 21:55:56
+@@ -99,10 +99,10 @@
+ | `minPoolSize` | 10-20 | Pre-warmed connections ready for traffic spikes |
+ | `maxIdleTimeMS` | 5-10min | Stable servers benefit from persistent connections |
+ | `connectTimeoutMS` | 5-10s | Fail fast on connection issues |
+-| `socketTimeoutMS` | 30s | Prevent hanging queries; appropriate for short OLTP operations |
++| `timeoutMS` | 30s | Client-side operation timeout (CSOT); prefer it over `socketTimeoutMS` (deprecated in CSOT-capable drivers) to bound the whole operation incl. retries. Use `socketTimeoutMS` only on older drivers |
+ | `serverSelectionTimeoutMS` | 5s | Quick failover for replica set topology changes |
+ 
+-MongoDB 8.0+ introduces defaultMaxTimeMS on Atlas clusters, which provides server-side protection against long-running operations.
++MongoDB 8.0+ introduces the `defaultMaxTimeMS` cluster parameter (self-managed and Atlas; set via `setClusterParameter`), a server-side default time limit for read operations (`find`, `aggregate` without `$out`/`$merge`, `count`, `distinct`). A per-operation `maxTimeMS` overrides it.
+ 
+ ##### Scenario: OLAP / Analytical Workloads
+ 
+@@ -152,7 +152,7 @@
+ 
+ ### Connection Timeouts (ECONNREFUSED, SocketTimeout)
+ 
+-**Client Solutions**: Increase `connectTimeoutMS`/`socketTimeoutMS` if legitimately needed
++**Client Solutions**: Increase `connectTimeoutMS`/`timeoutMS` (`socketTimeoutMS` on older drivers) if legitimately needed
+ 
+ **Infrastructure Issues** (redirect): 
+ - Cannot connect via shell: Network/firewall; 
+@@ -178,8 +178,8 @@
+ - **Server's memory limits**: each connection takes 1MB against the server.
+ - **Number of clients and servers in a cluster**: pools are per client and per server, taking memory from the cluster.
+ - **OLAP vs OLTP**: timeout values must support the expected duration of operations.
+-  - Expected duration of operations: Short OLTP queries may require lower socketTimeoutMS to fail fast on hanging operations, while long-running OLAP queries may need higher values to avoid premature timeouts.
+-- **Server version**: MongoDB 8.0+ also introduces defaultMaxTimeMS on Atlas clusters, which provides server-side protection against long-running operations.
++  - Expected duration of operations: Short OLTP queries may require lower `timeoutMS` (or `socketTimeoutMS` on older drivers) to fail fast on hanging operations, while long-running OLAP queries may need higher values to avoid premature timeouts.
++- **Server version**: MongoDB 8.0+ also introduces the `defaultMaxTimeMS` cluster parameter (self-managed and Atlas; set via `setClusterParameter`), a server-side default time limit for read operations (`find`, `aggregate` without `$out`/`$merge`, `count`, `distinct`). A per-operation `maxTimeMS` overrides it.
+ - **Serverless vs Traditional**: Serverless functions should initialize clients outside the handler to enable connection reuse across warm invocations, while traditional servers can maintain larger pools with pre-warmed connections.
+ - **Concurrency and traffic patterns**: High concurrency and bursty traffic may require larger pools and more pre-warmed connections, while steady, low-concurrency workloads can often operate efficiently with smaller pools.
+ -  **Operating System**: Some OSes have limits on the number of open file descriptors, which can impact the maximum number of connections. It's important to consider these limits when configuring connection pools, especially for high-traffic applications.
