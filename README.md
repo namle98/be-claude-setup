@@ -16,7 +16,7 @@ Rules + skills + agents + hooks for **NestJS, Spring Boot, Go/Gin** with **Postg
 | Data library | `prisma` `typeorm` `jpa` `mybatis` `gorm` | defaults with SQL: nest→prisma, spring→jpa, gin→pgx+sqlc (in `gin/` rules) |
 | Infra | `docker` `k8s` | skills only |
 
-Copies the matching subset into `<project>/.claude/{rules,skills,agents,hooks}`, creates `settings.json` (hooks) and `CLAUDE.md` from `templates/` if missing. Re-run to update. Needs only `bash cp sed tr sort` + Node for hooks — macOS, Ubuntu, Windows via **Git Bash**/WSL.
+Copies the matching subset into `<project>/.claude/{rules,skills,agents,hooks}`, creates `settings.json` (hooks) and `CLAUDE.md` from `templates/` if missing. Re-run to update. Needs only `bash cp sed tr awk` + Node for hooks — macOS, Ubuntu, Windows via **Git Bash**/WSL.
 
 ## How it loads
 - **Rules** (`.claude/rules/**`) — `paths:` frontmatter → load only when Claude touches matching files. `common/` (no paths) always loads. Priority on conflict: **Security → Correctness → Project constraints → Maintainability → Performance → Style** (`common/agent-workflow.md`).

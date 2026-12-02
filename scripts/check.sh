@@ -22,7 +22,7 @@ done
 known=" $(ls "$K/skills" | tr '\n' ' ') $(ls "$K/agents" | sed 's/\.md$//' | tr '\n' ' ') "
 # (README is excluded: its "Curation decisions" names dropped skills on purpose)
 dangling=$(grep -rhoE '`[a-z0-9]+(-[a-z0-9]+)*-(patterns|reviewer|resolver|review|tdd|security|best-practices|table-design|optimizer|connection|connections|core|clustering|architect|loop|guide|hunter|migrations|handling|context|concurrency|testing|safety|lint|feature|data|production|auth|planner)`' \
-  "$K/rules" "$K/skills" "$K/agents" 2>/dev/null | tr -d '`' | sort -u | grep -vxE 'golangci-lint|flyway-core' |
+  "$K/rules" "$K/skills" "$K/agents" 2>/dev/null | tr -d '`' | awk '!seen[$0]++' | grep -vxE 'golangci-lint|flyway-core' |
   while read -r ref; do [[ "$known" == *" $ref "* ]] || echo "$ref"; done)
 [[ -z "$dangling" ]] || err "dangling references: $(echo $dangling)"
 

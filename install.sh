@@ -57,10 +57,16 @@ DEST="$TARGET/.claude"
 mkdir -p "$DEST/rules" "$DEST/skills" "$DEST/agents" "$DEST/hooks"
 # ponytail: no --delete, so files a project adds inside kit dirs survive; stale kit files must be removed by hand
 # cp -R, not rsync: Git Bash (Windows) and minimal Ubuntu images ship without rsync
-uniq_words() { tr ' ' '\n' <<<"$1" | sed '/^$/d' | sort -u; }
-for r in $(uniq_words "$RULES");  do cp -R "$KIT/rules/$r"  "$DEST/rules/";  done
-for s in $(uniq_words "$SKILLS"); do cp -R "$KIT/skills/$s" "$DEST/skills/"; done
-for a in $(uniq_words "$AGENTS"); do cp "$KIT/agents/$a.md" "$DEST/agents/"; done
+# awk dedupe, not sort -u: some locked-down Windows machines block Git's sort.exe
+uniq_words() { tr ' ' '\n' <<<"$1" | awk 'NF && !seen[$0]++'; }
+# Assign first: set -e ignores a failing $(...) inside a for-list, which once made installs silently copy nothing
+RULE_LIST="$(uniq_words "$RULES")"
+SKILL_LIST="$(uniq_words "$SKILLS")"
+AGENT_LIST="$(uniq_words "$AGENTS")"
+[[ -n "$RULE_LIST" && -n "$SKILL_LIST" && -n "$AGENT_LIST" ]] || { echo "empty kit list — aborting" >&2; exit 1; }
+for r in $RULE_LIST;  do cp -R "$KIT/rules/$r"  "$DEST/rules/";  done
+for s in $SKILL_LIST; do cp -R "$KIT/skills/$s" "$DEST/skills/"; done
+for a in $AGENT_LIST; do cp "$KIT/agents/$a.md" "$DEST/agents/"; done
 cp "$KIT/hooks/"*.mjs "$DEST/hooks/"
 cp "$KIT/THIRD_PARTY_NOTICES.md" "$DEST/" # MIT/Apache: copies must carry the copyright + license notices
 
@@ -78,4 +84,4 @@ if [[ ! -f "$TARGET/CLAUDE.md" ]]; then
 else
   echo "CLAUDE.md exists — compare with templates/CLAUDE.project.md manually"
 fi
-echo "installed [$*] → $DEST: $(uniq_words "$RULES" | wc -l | tr -d ' ') rule sets, $(uniq_words "$SKILLS" | wc -l | tr -d ' ') skills, $(uniq_words "$AGENTS" | wc -l | tr -d ' ') agents"
+echo "installed [$*] → $DEST: $(wc -l <<<"$RULE_LIST" | tr -d ' ') rule sets, $(wc -l <<<"$SKILL_LIST" | tr -d ' ') skills, $(wc -l <<<"$AGENT_LIST" | tr -d ' ') agents"
